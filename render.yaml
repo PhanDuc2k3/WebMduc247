@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: webmduc-backend
+    env: node
+    rootDir: Backend
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: PORT
+        value: 5000
+      - key: MONGO_URI
+        value: REDACTED_MONGO_URI
+      - key: JWT_SECRET
+        value: REDACTED_JWT_SECRET
+      - key: JWT_REFRESH_SECRET
+        value: REDACTED_JWT_REFRESH_SECRET
