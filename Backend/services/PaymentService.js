@@ -9,7 +9,7 @@ class PaymentService {
     const partnerCode = 'MOMO';
     const accessKey = 'REDACTED_MOMO_ACCESS_KEY';
     const secretKey = 'REDACTED_MOMO_SECRET_KEY';
-    const redirectUrl = 'http://localhost:3000/payment-success';
+    const redirectUrl = 'http://localhost:5173/payment-success';
     const ipnUrl = 'http://localhost:5000/api/payment/momo-callback';
     const requestType = 'payWithMethod';
     const orderInfo = 'Thanh toán MERN với Momo';
