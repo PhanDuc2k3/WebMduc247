@@ -3,11 +3,14 @@ import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import { Grid2X2, List, PackageSearch, Star } from "lucide-react";
 import ContentBreadcrumb from "../../components/ui/ContentBreadcrumb";
-import { catalogApi, type CatalogItem, type CatalogStore, type CategoryNode, type ProductQuery } from "../../api/catalogApi";
+import { catalogApi, type CatalogItem, type CategoryNode, type ProductQuery } from "../../api/catalogApi";
 import { notifyCartChanged, orderV2Api, vnd } from "../../api/orderV2Api";
 import { showImageFallback } from "../../utils/imageFallback";
 import "./ProductList.css";
 import "./ProductList.layout.css";
+import CategoryFilter from "./CategoryFilter";
+import StoreFilter from "./StoreFilter";
+import CatalogPagination from "./CatalogPagination";
 
 const PAGE_SIZE = 12;
 const PRICE_CEILING = 20_000_000;
@@ -64,7 +67,6 @@ export default function ProductList() {
   const filterKey = params.toString();
   const page = Math.max(1, Number(params.get("page")) || 1);
   const [categories, setCategories] = useState<CategoryNode[]>([]);
-  const [stores, setStores] = useState<CatalogStore[]>([]);
   const [products, setProducts] = useState<CatalogItem[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -72,7 +74,6 @@ export default function ProductList() {
   const [search, setSearch] = useState(params.get("search") || "");
   const [minPrice, setMinPrice] = useState(params.get("minPrice") || "");
   const [maxPrice, setMaxPrice] = useState(params.get("maxPrice") || "");
-  const [storeSearch, setStoreSearch] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -81,18 +82,6 @@ export default function ProductList() {
       .catch(() => { /* The product grid can still load when filter metadata is unavailable. */ });
     return () => { active = false; };
   }, []);
-
-  useEffect(() => {
-    let active = true;
-    const controller = new AbortController();
-    const timer = window.setTimeout(() => {
-      const search = storeSearch.trim();
-      catalogApi.list(`?limit=${search ? 20 : 50}${search ? `&search=${encodeURIComponent(search)}` : ""}`, controller.signal)
-        .then(result => { if (active) setStores(result.stores); })
-        .catch(() => { if (active) setStores([]); });
-    }, storeSearch ? 300 : 0);
-    return () => { active = false; controller.abort(); window.clearTimeout(timer); };
-  }, [storeSearch]);
 
   useEffect(() => {
     const current = new URLSearchParams(filterKey);
@@ -168,10 +157,7 @@ export default function ProductList() {
   }
 
   const categoryOptions = flattenCategories(categories);
-  const visibleStores = stores;
   const pageCount = Math.ceil(total / PAGE_SIZE);
-  const firstPageButton = Math.max(1, Math.min(page - 2, pageCount - 4));
-  const pageButtons = Array.from({ length: Math.min(pageCount, 5) }, (_, index) => firstPageButton + index);
   const first = total ? (page - 1) * PAGE_SIZE + 1 : 0;
   const last = Math.min(page * PAGE_SIZE, total);
   const hasFilters = ["search", "category", "store", "minPrice", "maxPrice", "minRating", "inStock", "sale"].some(key => params.has(key));
@@ -192,21 +178,14 @@ export default function ProductList() {
             <h3>Tìm kiếm</h3>
             <input className="catalog-brand-search" value={search} maxLength={100} onChange={event => setSearch(event.target.value)} placeholder="Tên sản phẩm, thương hiệu..." aria-label="Tìm kiếm sản phẩm" />
           </section>
-          <section>
-            <h3>Danh mục <span aria-hidden="true">⌄</span></h3>
-            {categoryOptions.map(category => <label key={category.id}><input type="checkbox" checked={params.get("category") === category.slug} onChange={event => updateFilters({ category: event.target.checked ? category.slug : "" })} />{category.name}</label>)}
-          </section>
+          <CategoryFilter categories={categories} selected={params.get("category") || ""} onChange={category => updateFilters({ category })} />
           <section>
             <h3>Khoảng giá <span aria-hidden="true">⌄</span></h3>
             <input className="catalog-range" type="range" min="0" max={PRICE_CEILING} step="100000" value={maxPrice === "" ? PRICE_CEILING : Math.min(PRICE_CEILING, Number(maxPrice))} onChange={event => setMaxPrice(event.target.value)} onPointerUp={event => updateFilters({ maxPrice: event.currentTarget.value })} onKeyUp={event => updateFilters({ maxPrice: event.currentTarget.value })} aria-label="Giá tối đa" />
             <div className="catalog-price-inputs"><label>Từ giá<input type="number" min="0" value={minPrice} onChange={event => setMinPrice(event.target.value)} /></label><span>đ</span><label>Đến giá<input type="number" min="0" value={maxPrice} onChange={event => setMaxPrice(event.target.value)} /></label><span>đ</span></div>
             <div className="catalog-price-links"><button type="button" onClick={() => selectPrice("", "500000")}>Dưới 500.000đ</button><button type="button" onClick={() => selectPrice("500000", "2000000")}>500.000đ–2.000.000đ</button><button type="button" onClick={() => selectPrice("2000000", "5000000")}>2.000.000đ–5.000.000đ</button><button type="button" onClick={() => selectPrice("5000000", "")}>Trên 5.000.000đ</button></div>
           </section>
-          <section>
-            <h3>Cửa hàng <span aria-hidden="true">⌄</span></h3>
-            <input className="catalog-brand-search" value={storeSearch} maxLength={100} onChange={event => setStoreSearch(event.target.value)} placeholder="Tìm cửa hàng..." aria-label="Tìm cửa hàng" />
-            {visibleStores.map(store => <label key={store.id}><input type="checkbox" checked={params.get("store") === store.slug} onChange={event => updateFilters({ store: event.target.checked ? store.slug : "" })} />{store.name}{store.productCount != null && <small>{store.productCount}</small>}</label>)}
-          </section>
+          <StoreFilter selected={params.get("store") || ""} onChange={store => updateFilters({ store })} />
           <section>
             <h3>Đánh giá <span aria-hidden="true">⌄</span></h3>
             {[5, 4, 3].map(stars => <label key={stars}><input type="radio" name="rating" checked={params.get("minRating") === String(stars)} onChange={() => updateFilters({ minRating: String(stars) })} /><span className="catalog-stars">{"★".repeat(stars)}</span> từ {stars} sao</label>)}
@@ -225,7 +204,7 @@ export default function ProductList() {
       <main className="catalog-results" id="catalog-results">
         <div className="catalog-toolbar"><div><strong>{loading ? "Đang tải..." : `${total.toLocaleString("vi-VN")} sản phẩm`}</strong></div><div><span>Sắp xếp</span><select aria-label="Sắp xếp sản phẩm" value={params.get("sort") || "relevance"} onChange={event => updateFilters({ sort: event.target.value })}><option value="relevance">Liên quan nhất</option><option value="newest">Mới nhất</option><option value="price_asc">Giá tăng dần</option><option value="price_desc">Giá giảm dần</option></select><button type="button" className={view === "grid" ? "is-active" : ""} aria-label="Xem dạng lưới" aria-pressed={view === "grid"} onClick={() => setView("grid")}><Grid2X2 /></button><button type="button" className={view === "list" ? "is-active" : ""} aria-label="Xem dạng danh sách" aria-pressed={view === "list"} onClick={() => setView("list")}><List /></button></div></div>
         {loading ? <div className="catalog-loading" role="status"><PackageSearch /><span>Đang tải sản phẩm...</span></div> : products.length ? <div className={`catalog-grid${view === "list" ? " is-list" : ""}`}>{products.map(product => <CatalogProductCard key={product.id} product={product} />)}</div> : <div className="catalog-empty"><PackageSearch /><h2>Không có sản phẩm phù hợp</h2><p>Hãy thử điều chỉnh bộ lọc hoặc tìm kiếm khác.</p></div>}
-        {!loading && <div className="catalog-pagination"><span>Hiển thị {first}–{last} trong {total.toLocaleString("vi-VN")} sản phẩm</span>{pageCount > 1 && <div>{pageButtons.map(number => <button type="button" key={number} className={number === page ? "is-active" : ""} aria-current={number === page ? "page" : undefined} onClick={() => goToPage(number)}>{number}</button>)}<button type="button" disabled={page >= pageCount} onClick={() => goToPage(page + 1)}>Tiếp theo →</button></div>}</div>}
+        {!loading && <div className="catalog-pagination"><span>Hiển thị {first}–{last} trong {total.toLocaleString("vi-VN")} sản phẩm</span>{pageCount > 1 && <CatalogPagination page={page} count={pageCount} onChange={goToPage} />}</div>}
       </main>
     </div>
 

@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import {fixtureBrowser} from './browser-fixture-harness.mjs';
+const entry=`
+import React from 'react';import{createRoot}from'react-dom/client';import{MemoryRouter,useLocation}from'react-router-dom';import ProductList from '/src/pages/ProductList/ProductList.js';import{catalogApi}from'/src/api/catalogApi';
+catalogApi.categories=async()=>({categories:Array.from({length:6},(_,i)=>({id:'c'+i,slug:i===0?'electronics':'c'+i,name:'Danh mục '+i,children:[]}))});
+catalogApi.list=async()=>({stores:Array.from({length:6},(_,i)=>({id:'s'+i,slug:'shop-'+i,name:'Cửa hàng '+i,productCount:10})),page:1,limit:6,total:110});catalogApi.store=async slug=>({store:{id:'s0',slug,name:'Cửa hàng 0'}});
+catalogApi.listProducts=async options=>({products:Array.from({length:Math.min(12,1079-((options.page||1)-1)*12)},(_,i)=>({id:'p-'+options.page+'-'+i,name:'Sản phẩm '+(i+1),imageUrl:'/visual-placeholder.svg',brand:'MDUC247',priceMinor:399000,priceOriginalMinor:449000,inStock:true,rating:null,reviewCount:0})),total:1079,limit:12,page:options.page||1});catalogApi.searchProducts=catalogApi.listProducts;
+function Probe(){window.filters=useLocation().search;return null;}document.body.style.fontFamily='Arial,sans-serif';createRoot(document.getElementById('root')).render(React.createElement(MemoryRouter,{initialEntries:['/products?category=electronics&store=shop-0&minPrice=100000&sort=price_asc']},React.createElement(Probe),React.createElement(ProductList)));
+`;
+await fixtureBrowser(entry,async({evaluate,wait,click,input,viewport,screenshot,call,errors})=>{
+  await wait("document.querySelectorAll('.catalog-card').length===12&&document.querySelector('.catalog-page-numbers')",'products and pages');
+  const labels=()=>evaluate("[...document.querySelectorAll('.catalog-page-numbers>button')].map(b=>b.textContent)");
+  assert.deepEqual(await labels(),['1','2','3','…','90','Tiếp theo →']);
+  const aligned=await evaluate("(()=>{const a=document.querySelector('.catalog-filter').getBoundingClientRect(),b=document.querySelector('.catalog-results').getBoundingClientRect();return Math.abs(a.height-b.height)<1&&Math.abs(a.bottom-b.bottom)<1})()");assert.ok(aligned);
+  await screenshot('catalog-aligned-desktop.png');
+  const open=async()=>{await evaluate("document.querySelector('.catalog-page-gap').focus();document.querySelector('.catalog-page-gap').click()");await wait("document.querySelector('dialog[open]')",'page popup');};
+  await open();assert.equal(await evaluate('document.activeElement.id'),'catalog-target-page');
+  await input('#catalog-target-page','91');await click('Chuyển trang');await wait("document.querySelector('#catalog-page-error')",'range validation');assert.equal(new URLSearchParams(await evaluate('window.filters')).has('page'),false);
+  await input('#catalog-target-page','1.5');await click('Chuyển trang');await wait("document.querySelector('#catalog-page-error')",'integer validation');
+  await input('#catalog-target-page','45');await click('Chuyển trang');await wait("document.querySelector('.catalog-page-numbers [aria-current=page]')?.textContent==='45'",'jump 45');
+  const params=new URLSearchParams(await evaluate('window.filters'));assert.equal(params.get('page'),'45');assert.equal(params.get('category'),'electronics');assert.equal(params.get('store'),'shop-0');assert.equal(params.get('minPrice'),'100000');assert.equal(params.get('sort'),'price_asc');
+  assert.deepEqual(await labels(),['← Trước','1','…','44','45','46','…','90','Tiếp theo →']);
+  await evaluate("document.querySelector('button[aria-label=\"Trang cuối, 90\"]').click()");await wait("document.querySelector('.catalog-page-numbers [aria-current=page]')?.textContent==='90'",'last page');
+  assert.equal(await evaluate("document.querySelector('button[aria-label=\"Trang tiếp theo\"]').disabled"),true);
+  await evaluate("document.querySelector('button[aria-label=\"Trang 1\"]').click()");await wait("document.querySelector('.catalog-page-numbers [aria-current=page]')?.textContent==='1'",'first page');
+  await open();await input('#catalog-target-page','20');await click('Hủy');await wait("!document.querySelector('dialog')",'cancel');assert.equal(new URLSearchParams(await evaluate('window.filters')).has('page'),false);
+  await viewport(true);await open();const fit=await evaluate("(()=>{const r=document.querySelector('dialog').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight&&document.documentElement.scrollWidth<=innerWidth})()");assert.ok(fit);await screenshot('catalog-page-jump-mobile.png');
+  await call('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});await call('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});await wait("!document.querySelector('dialog')",'escape');
+  assert.notEqual(await evaluate('document.body.style.overflow'),'hidden');assert.deepEqual(errors,[]);
+  console.log('PASS: equal desktop panel heights, 1/2/3/ellipsis/last, middle/last/first page, validated jump, URL filters preserved, cancel/Escape and mobile.');
+});
