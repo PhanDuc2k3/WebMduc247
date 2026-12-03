@@ -1,5 +1,6 @@
 # Dependencies
 node_modules/
+.npm-cache/
 */node_modules/
 
 # Environment variables
@@ -10,6 +11,10 @@ node_modules/
 
 # Local demo account passwords
 user.md
+user.txt
+
+# Local project context for future sessions
+/PROJECT_CONTEXT.md
 
 # Logs
 logs

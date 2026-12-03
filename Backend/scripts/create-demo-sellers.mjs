@@ -10,7 +10,7 @@ import { extraSellers } from './demo-sellers-extra.mjs';
 
 const devEnv = fileURLToPath(new URL('../.env.development.local', import.meta.url));
 const credentialsPath = fileURLToPath(new URL('../.env.demo-sellers.local', import.meta.url));
-const userDocPath = fileURLToPath(new URL('../../user.md', import.meta.url));
+const userDocPath = fileURLToPath(new URL('../../user.txt', import.meta.url));
 if (!existsSync(devEnv)) throw new Error('Missing .env.development.local');
 process.loadEnvFile(devEnv);
 for (const key of ['IDENTITY_DATABASE_URL', 'CATALOG_DATABASE_URL']) {
@@ -226,7 +226,7 @@ try {
     'Ảnh của 70 sản phẩm thuộc bảy gian hàng mới là ảnh sản phẩm chân thực do AI tạo để minh họa đúng loại vật phẩm; không phải ảnh chụp hàng hóa thực tế.',
     '',
   ].join('\n');
-  await writeFile(userDocPath, document, 'utf8');
+  await writeFile(userDocPath, document, { encoding: 'utf8', mode: 0o600 });
   console.log(`Credentials saved in ${credentialsPath}`);
   console.log(`Demo account summary saved in ${userDocPath}`);
 } finally {
