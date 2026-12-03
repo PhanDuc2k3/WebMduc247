@@ -1,0 +1,12 @@
+{
+  "index": 91,
+  "id": "pets-cat-food",
+  "generator": "image_gen built-in",
+  "prompt": "Use case: product-mockup. Asset: one e-commerce catalog product photo. Photograph a plain pale blue resealable cat food bag with a small ceramic bowl of brown dry kibble, no branding. Photorealistic professional studio photography, warm pale-gray seamless backdrop and realistic soft contact shadow. Three-quarter product view unless clothing requires flat lay. Centered full product with generous margins, square composition. Natural materials, crisp fine detail, believable proportions, soft diffused daylight. One coherent product listing only. No brand logos, no writing, no text, no letters, no numbers, no watermarks, no people, no hands, no collage, no illustration. Match the stated product and color exactly.",
+  "original": "originals/pets-cat-food.png",
+  "photo": "photos/pets-cat-food.webp",
+  "width": 768,
+  "height": 768,
+  "bytes": 19564,
+  "sha256": "75735ea7e07c04d1ee59f0b1c97760372a13674af441fae165f9e7847b4a7dda"
+}

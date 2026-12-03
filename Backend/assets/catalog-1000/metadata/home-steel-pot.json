@@ -1,0 +1,12 @@
+{
+  "index": 31,
+  "id": "home-steel-pot",
+  "generator": "image_gen built-in",
+  "prompt": "Use case: product-mockup. Asset: one e-commerce catalog product photo. Photograph a brushed stainless steel cooking pot with two side handles and a glass lid. Photorealistic professional studio photography, warm pale-gray seamless backdrop and realistic soft contact shadow. Three-quarter product view unless clothing requires flat lay. Centered full product with generous margins, square composition. Natural materials, crisp fine detail, believable proportions, soft diffused daylight. One coherent product listing only. No brand logos, no writing, no text, no letters, no numbers, no watermarks, no people, no hands, no collage, no illustration. Match the stated product and color exactly.",
+  "original": "originals/home-steel-pot.png",
+  "photo": "photos/home-steel-pot.webp",
+  "width": 768,
+  "height": 768,
+  "bytes": 27448,
+  "sha256": "16a184f5ff4e952a07f8d82b2fffc4ef7bd31166b5e1fd06355d28a99c76d72d"
+}

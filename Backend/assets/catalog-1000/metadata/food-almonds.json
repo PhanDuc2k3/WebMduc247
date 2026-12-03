@@ -1,0 +1,12 @@
+{
+  "index": 84,
+  "id": "food-almonds",
+  "generator": "image_gen built-in",
+  "prompt": "Use case: product-mockup. Asset: one e-commerce catalog product photo. Photograph a kraft resealable pouch of whole almonds with a few almonds in a small ceramic bowl. Photorealistic professional studio photography, warm pale-gray seamless backdrop and realistic soft contact shadow. Three-quarter product view unless clothing requires flat lay. Centered full product with generous margins, square composition. Natural materials, crisp fine detail, believable proportions, soft diffused daylight. One coherent product listing only. No brand logos, no writing, no text, no letters, no numbers, no watermarks, no people, no hands, no collage, no illustration. Match the stated product and color exactly.",
+  "original": "originals/food-almonds.png",
+  "photo": "photos/food-almonds.webp",
+  "width": 768,
+  "height": 768,
+  "bytes": 49748,
+  "sha256": "7cb4316ed19e04426b9405eb9fcc3973a15d63f5c735086ad513700537c371b1"
+}

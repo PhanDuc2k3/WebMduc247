@@ -1,0 +1,12 @@
+{
+  "index": 99,
+  "id": "pets-pet-brush",
+  "generator": "image_gen built-in",
+  "prompt": "Use case: product-mockup. Asset: one e-commerce catalog product photo. Photograph a pet grooming slicker brush with a smooth wooden handle and fine metal bristles. Photorealistic professional studio photography, warm pale-gray seamless backdrop and realistic soft contact shadow. Three-quarter product view unless clothing requires flat lay. Centered full product with generous margins, square composition. Natural materials, crisp fine detail, believable proportions, soft diffused daylight. One coherent product listing only. No brand logos, no writing, no text, no letters, no numbers, no watermarks, no people, no hands, no collage, no illustration. Match the stated product and color exactly.",
+  "original": "originals/pets-pet-brush.png",
+  "photo": "photos/pets-pet-brush.webp",
+  "width": 768,
+  "height": 768,
+  "bytes": 46646,
+  "sha256": "36f10e4c789aacbc35c9abe6283cb0e7f85997dceefe7c31639d5db046973e72"
+}

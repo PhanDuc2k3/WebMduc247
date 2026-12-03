@@ -1,0 +1,12 @@
+{
+  "index": 40,
+  "id": "home-coffee-maker",
+  "generator": "image_gen built-in",
+  "prompt": "Use case: product-mockup. Asset: one e-commerce catalog product photo. Photograph a compact matte black espresso coffee machine with a portafilter and one white ceramic cup. Photorealistic professional studio photography, warm pale-gray seamless backdrop and realistic soft contact shadow. Three-quarter product view unless clothing requires flat lay. Centered full product with generous margins, square composition. Natural materials, crisp fine detail, believable proportions, soft diffused daylight. One coherent product listing only. No brand logos, no writing, no text, no letters, no numbers, no watermarks, no people, no hands, no collage, no illustration. Match the stated product and color exactly.",
+  "original": "originals/home-coffee-maker.png",
+  "photo": "photos/home-coffee-maker.webp",
+  "width": 768,
+  "height": 768,
+  "bytes": 29748,
+  "sha256": "3d0dbc4100e6e40cb708dfac7468f70a50b4209aa7c71e244c838226b24bc32b"
+}

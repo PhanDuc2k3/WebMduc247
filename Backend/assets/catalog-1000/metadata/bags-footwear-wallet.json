@@ -1,0 +1,12 @@
+{
+  "index": 29,
+  "id": "bags-footwear-wallet",
+  "generator": "image_gen built-in",
+  "prompt": "Use case: product-mockup. Asset: one e-commerce catalog product photo. Photograph a black leather bifold wallet partly open, visible stitching, no cash or cards. Photorealistic professional studio photography, warm pale-gray seamless backdrop and realistic soft contact shadow. Three-quarter product view unless clothing requires flat lay. Centered full product with generous margins, square composition. Natural materials, crisp fine detail, believable proportions, soft diffused daylight. One coherent product listing only. No brand logos, no writing, no text, no letters, no numbers, no watermarks, no people, no hands, no collage, no illustration. Match the stated product and color exactly.",
+  "original": "originals/bags-footwear-wallet.png",
+  "photo": "photos/bags-footwear-wallet.webp",
+  "width": 768,
+  "height": 768,
+  "bytes": 46874,
+  "sha256": "da4d25d077f6882e285d7603cc21ce2409a0d41b3e4f1abe41deb6f2d8c58f5e"
+}

@@ -1,0 +1,12 @@
+{
+  "index": 70,
+  "id": "sports-foam-roller",
+  "generator": "image_gen built-in",
+  "prompt": "Use case: product-mockup. Asset: one e-commerce catalog product photo. Photograph a dark teal textured cylindrical foam exercise roller with a hollow core. Photorealistic professional studio photography, warm pale-gray seamless backdrop and realistic soft contact shadow. Three-quarter product view unless clothing requires flat lay. Centered full product with generous margins, square composition. Natural materials, crisp fine detail, believable proportions, soft diffused daylight. One coherent product listing only. No brand logos, no writing, no text, no letters, no numbers, no watermarks, no people, no hands, no collage, no illustration. Match the stated product and color exactly.",
+  "original": "originals/sports-foam-roller.png",
+  "photo": "photos/sports-foam-roller.webp",
+  "width": 768,
+  "height": 768,
+  "bytes": 32022,
+  "sha256": "165a4b08f6eaf5bcc909f78b2deeae56c92b8bf459f6f700280d6c4f1c12ce5b"
+}

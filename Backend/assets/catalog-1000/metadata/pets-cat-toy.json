@@ -1,0 +1,12 @@
+{
+  "index": 95,
+  "id": "pets-cat-toy",
+  "generator": "image_gen built-in",
+  "prompt": "Use case: product-mockup. Asset: one e-commerce catalog product photo. Photograph a wooden cat teaser wand with a string and small colorful feather attachment neatly arranged. Photorealistic professional studio photography, warm pale-gray seamless backdrop and realistic soft contact shadow. Three-quarter product view unless clothing requires flat lay. Centered full product with generous margins, square composition. Natural materials, crisp fine detail, believable proportions, soft diffused daylight. One coherent product listing only. No brand logos, no writing, no text, no letters, no numbers, no watermarks, no people, no hands, no collage, no illustration. Match the stated product and color exactly.",
+  "original": "originals/pets-cat-toy.png",
+  "photo": "photos/pets-cat-toy.webp",
+  "width": 768,
+  "height": 768,
+  "bytes": 19652,
+  "sha256": "805af41c7cf42f78ee57c5f913523eb5563b8fc8445f8f273e33b36e4c81b313"
+}

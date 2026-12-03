@@ -1,0 +1,12 @@
+{
+  "index": 12,
+  "id": "fashion-polo",
+  "generator": "image_gen built-in",
+  "prompt": "Use case: product-mockup. Asset: one e-commerce catalog product photo. Photograph a navy blue cotton pique polo shirt laid flat with collar and three buttons. Photorealistic professional studio photography, warm pale-gray seamless backdrop and realistic soft contact shadow. Three-quarter product view unless clothing requires flat lay. Centered full product with generous margins, square composition. Natural materials, crisp fine detail, believable proportions, soft diffused daylight. One coherent product listing only. No brand logos, no writing, no text, no letters, no numbers, no watermarks, no people, no hands, no collage, no illustration. Match the stated product and color exactly.",
+  "original": "originals/fashion-polo.png",
+  "photo": "photos/fashion-polo.webp",
+  "width": 768,
+  "height": 768,
+  "bytes": 39392,
+  "sha256": "c744072b9436d86f6f34e80e9fdd444edebeedd7d1eacdf0c3506f7eec99431f"
+}

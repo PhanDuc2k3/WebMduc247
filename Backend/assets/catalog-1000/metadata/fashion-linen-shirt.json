@@ -1,0 +1,12 @@
+{
+  "index": 13,
+  "id": "fashion-linen-shirt",
+  "generator": "image_gen built-in",
+  "prompt": "Use case: product-mockup. Asset: one e-commerce catalog product photo. Photograph a natural beige linen long-sleeve button-up shirt neatly laid flat. Photorealistic professional studio photography, warm pale-gray seamless backdrop and realistic soft contact shadow. Three-quarter product view unless clothing requires flat lay. Centered full product with generous margins, square composition. Natural materials, crisp fine detail, believable proportions, soft diffused daylight. One coherent product listing only. No brand logos, no writing, no text, no letters, no numbers, no watermarks, no people, no hands, no collage, no illustration. Match the stated product and color exactly.",
+  "original": "originals/fashion-linen-shirt.png",
+  "photo": "photos/fashion-linen-shirt.webp",
+  "width": 768,
+  "height": 768,
+  "bytes": 57166,
+  "sha256": "1aa8d772d5ce8b4def60af0f1814248ec50942da3bb53e964f8877a7a3918e73"
+}

@@ -1,0 +1,12 @@
+{
+  "index": 74,
+  "id": "stationery-pencil-case",
+  "generator": "image_gen built-in",
+  "prompt": "Use case: product-mockup. Asset: one e-commerce catalog product photo. Photograph a beige canvas zippered pencil pouch with subtle fabric texture, closed. Photorealistic professional studio photography, warm pale-gray seamless backdrop and realistic soft contact shadow. Three-quarter product view unless clothing requires flat lay. Centered full product with generous margins, square composition. Natural materials, crisp fine detail, believable proportions, soft diffused daylight. One coherent product listing only. No brand logos, no writing, no text, no letters, no numbers, no watermarks, no people, no hands, no collage, no illustration. Match the stated product and color exactly.",
+  "original": "originals/stationery-pencil-case.png",
+  "photo": "photos/stationery-pencil-case.webp",
+  "width": 768,
+  "height": 768,
+  "bytes": 52630,
+  "sha256": "ef9fe6e9615d962f4d13e7c0a3fd268a9d223437cb1646c4cf60e61b3714d304"
+}

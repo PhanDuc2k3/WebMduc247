@@ -1,0 +1,12 @@
+{
+  "index": 66,
+  "id": "sports-basketball",
+  "generator": "image_gen built-in",
+  "prompt": "Use case: product-mockup. Asset: one e-commerce catalog product photo. Photograph an orange pebbled rubber basketball with realistic black channels, no branding. Photorealistic professional studio photography, warm pale-gray seamless backdrop and realistic soft contact shadow. Three-quarter product view unless clothing requires flat lay. Centered full product with generous margins, square composition. Natural materials, crisp fine detail, believable proportions, soft diffused daylight. One coherent product listing only. No brand logos, no writing, no text, no letters, no numbers, no watermarks, no people, no hands, no collage, no illustration. Match the stated product and color exactly.",
+  "original": "originals/sports-basketball.png",
+  "photo": "photos/sports-basketball.webp",
+  "width": 768,
+  "height": 768,
+  "bytes": 100528,
+  "sha256": "e450d6aa7887e3ce019153fd0b7fcca1709f619e29bf89ba2016b37f9702e189"
+}

@@ -1,0 +1,12 @@
+{
+  "index": 20,
+  "id": "fashion-blazer",
+  "generator": "image_gen built-in",
+  "prompt": "Use case: product-mockup. Asset: one e-commerce catalog product photo. Photograph a tailored beige single-breasted blazer on an invisible mannequin, no person. Photorealistic professional studio photography, warm pale-gray seamless backdrop and realistic soft contact shadow. Three-quarter product view unless clothing requires flat lay. Centered full product with generous margins, square composition. Natural materials, crisp fine detail, believable proportions, soft diffused daylight. One coherent product listing only. No brand logos, no writing, no text, no letters, no numbers, no watermarks, no people, no hands, no collage, no illustration. Match the stated product and color exactly.",
+  "original": "originals/fashion-blazer.png",
+  "photo": "photos/fashion-blazer.webp",
+  "width": 768,
+  "height": 768,
+  "bytes": 30208,
+  "sha256": "5c9ee15b47fe76eab772d118680d622be2d8ca9127d110bbb851b8aa7410a1b0"
+}

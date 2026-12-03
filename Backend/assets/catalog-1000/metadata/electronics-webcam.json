@@ -1,0 +1,12 @@
+{
+  "index": 9,
+  "id": "electronics-webcam",
+  "generator": "image_gen built-in",
+  "prompt": "Use case: product-mockup. Asset: one e-commerce catalog product photo. Photograph a black USB webcam with privacy cover on a small adjustable monitor clip. Photorealistic professional studio photography, warm pale-gray seamless backdrop and realistic soft contact shadow. Three-quarter product view unless clothing requires flat lay. Centered full product with generous margins, square composition. Natural materials, crisp fine detail, believable proportions, soft diffused daylight. One coherent product listing only. No brand logos, no writing, no text, no letters, no numbers, no watermarks, no people, no hands, no collage, no illustration. Match the stated product and color exactly.",
+  "original": "originals/electronics-webcam.png",
+  "photo": "photos/electronics-webcam.webp",
+  "width": 768,
+  "height": 768,
+  "bytes": 38288,
+  "sha256": "1c22b27408c6569ee20a2474e451c7c23d6ec5b60dc0b1f5d1f8174ad2dd20d1"
+}

@@ -1,0 +1,12 @@
+{
+  "index": 88,
+  "id": "food-brown-rice",
+  "generator": "image_gen built-in",
+  "prompt": "Use case: product-mockup. Asset: one e-commerce catalog product photo. Photograph a clear food pouch filled with brown rice and a small wooden scoop of rice beside it. Photorealistic professional studio photography, warm pale-gray seamless backdrop and realistic soft contact shadow. Three-quarter product view unless clothing requires flat lay. Centered full product with generous margins, square composition. Natural materials, crisp fine detail, believable proportions, soft diffused daylight. One coherent product listing only. No brand logos, no writing, no text, no letters, no numbers, no watermarks, no people, no hands, no collage, no illustration. Match the stated product and color exactly.",
+  "original": "originals/food-brown-rice.png",
+  "photo": "photos/food-brown-rice.webp",
+  "width": 768,
+  "height": 768,
+  "bytes": 59736,
+  "sha256": "b4213a5fafaa21f11040cfeca22de9b0f519f3044547618e0621e8c694d341c2"
+}

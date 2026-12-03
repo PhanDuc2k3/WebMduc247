@@ -1,0 +1,12 @@
+{
+  "index": 4,
+  "id": "electronics-mouse",
+  "generator": "image_gen built-in",
+  "prompt": "Use case: product-mockup. Asset: one e-commerce catalog product photo. Photograph a graphite gray ergonomic wireless computer mouse with a scroll wheel. Photorealistic professional studio photography, warm pale-gray seamless backdrop and realistic soft contact shadow. Three-quarter product view unless clothing requires flat lay. Centered full product with generous margins, square composition. Natural materials, crisp fine detail, believable proportions, soft diffused daylight. One coherent product listing only. No brand logos, no writing, no text, no letters, no numbers, no watermarks, no people, no hands, no collage, no illustration. Match the stated product and color exactly.",
+  "original": "originals/electronics-mouse.png",
+  "photo": "photos/electronics-mouse.webp",
+  "width": 768,
+  "height": 768,
+  "bytes": 19260,
+  "sha256": "904207526deefa853f8c8050076d601a71b0d48b8ec588e26cb88931ef2e7e91"
+}

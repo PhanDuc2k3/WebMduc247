@@ -1,0 +1,12 @@
+{
+  "index": 68,
+  "id": "sports-cycling-helmet",
+  "generator": "image_gen built-in",
+  "prompt": "Use case: product-mockup. Asset: one e-commerce catalog product photo. Photograph a matte sage green bicycle helmet with ventilation channels and black straps. Photorealistic professional studio photography, warm pale-gray seamless backdrop and realistic soft contact shadow. Three-quarter product view unless clothing requires flat lay. Centered full product with generous margins, square composition. Natural materials, crisp fine detail, believable proportions, soft diffused daylight. One coherent product listing only. No brand logos, no writing, no text, no letters, no numbers, no watermarks, no people, no hands, no collage, no illustration. Match the stated product and color exactly.",
+  "original": "originals/sports-cycling-helmet.png",
+  "photo": "photos/sports-cycling-helmet.webp",
+  "width": 768,
+  "height": 768,
+  "bytes": 35298,
+  "sha256": "11754107d6e2c06a882655c39ba9f514768c6b2571c3bf238665ad1cf1d15269"
+}

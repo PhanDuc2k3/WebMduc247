@@ -1,0 +1,12 @@
+{
+  "index": 44,
+  "id": "interior-candle",
+  "generator": "image_gen built-in",
+  "prompt": "Use case: product-mockup. Asset: one e-commerce catalog product photo. Photograph an amber glass scented candle jar with a wooden lid beside it, unlit, no printed label. Photorealistic professional studio photography, warm pale-gray seamless backdrop and realistic soft contact shadow. Three-quarter product view unless clothing requires flat lay. Centered full product with generous margins, square composition. Natural materials, crisp fine detail, believable proportions, soft diffused daylight. One coherent product listing only. No brand logos, no writing, no text, no letters, no numbers, no watermarks, no people, no hands, no collage, no illustration. Match the stated product and color exactly.",
+  "original": "originals/interior-candle.png",
+  "photo": "photos/interior-candle.webp",
+  "width": 768,
+  "height": 768,
+  "bytes": 30502,
+  "sha256": "45952398b68d3014a1617f83bfd9238961e9a4c603a04bf8e1b0de92d3e1c66b"
+}

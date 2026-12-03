@@ -1,0 +1,12 @@
+{
+  "index": 43,
+  "id": "interior-pillow",
+  "generator": "image_gen built-in",
+  "prompt": "Use case: product-mockup. Asset: one e-commerce catalog product photo. Photograph a sage green woven cotton square cushion with visible soft fabric texture. Photorealistic professional studio photography, warm pale-gray seamless backdrop and realistic soft contact shadow. Three-quarter product view unless clothing requires flat lay. Centered full product with generous margins, square composition. Natural materials, crisp fine detail, believable proportions, soft diffused daylight. One coherent product listing only. No brand logos, no writing, no text, no letters, no numbers, no watermarks, no people, no hands, no collage, no illustration. Match the stated product and color exactly.",
+  "original": "originals/interior-pillow.png",
+  "photo": "photos/interior-pillow.webp",
+  "width": 768,
+  "height": 768,
+  "bytes": 110050,
+  "sha256": "0d03b7b31e6b997a317d911744ce485ae307056a51e4300503a0a35a57a51b0e"
+}

@@ -1,0 +1,12 @@
+{
+  "index": 75,
+  "id": "stationery-calendar",
+  "generator": "image_gen built-in",
+  "prompt": "Use case: product-mockup. Asset: one e-commerce catalog product photo. Photograph a small wooden perpetual desk calendar with blank neutral cards, no legible text. Photorealistic professional studio photography, warm pale-gray seamless backdrop and realistic soft contact shadow. Three-quarter product view unless clothing requires flat lay. Centered full product with generous margins, square composition. Natural materials, crisp fine detail, believable proportions, soft diffused daylight. One coherent product listing only. No brand logos, no writing, no text, no letters, no numbers, no watermarks, no people, no hands, no collage, no illustration. Match the stated product and color exactly.",
+  "original": "originals/stationery-calendar.png",
+  "photo": "photos/stationery-calendar.webp",
+  "width": 768,
+  "height": 768,
+  "bytes": 32890,
+  "sha256": "1f12777bd53ae2ef3b8ca2ec5b286c0430d2294395fb90091b1a7bb9d8a863e9"
+}

@@ -1,0 +1,12 @@
+{
+  "index": 59,
+  "id": "beauty-perfume",
+  "generator": "image_gen built-in",
+  "prompt": "Use case: product-mockup. Asset: one e-commerce catalog product photo. Photograph a square clear glass perfume bottle with pale golden liquid and a brushed silver cap. Photorealistic professional studio photography, warm pale-gray seamless backdrop and realistic soft contact shadow. Three-quarter product view unless clothing requires flat lay. Centered full product with generous margins, square composition. Natural materials, crisp fine detail, believable proportions, soft diffused daylight. One coherent product listing only. No brand logos, no writing, no text, no letters, no numbers, no watermarks, no people, no hands, no collage, no illustration. Match the stated product and color exactly.",
+  "original": "originals/beauty-perfume.png",
+  "photo": "photos/beauty-perfume.webp",
+  "width": 768,
+  "height": 768,
+  "bytes": 28912,
+  "sha256": "fa0acc143e54fe8aee452d45cb2b3a9c5f9d7324a97ed15691b92630477ca6e1"
+}

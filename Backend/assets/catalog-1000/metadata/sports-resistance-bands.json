@@ -1,0 +1,12 @@
+{
+  "index": 63,
+  "id": "sports-resistance-bands",
+  "generator": "image_gen built-in",
+  "prompt": "Use case: product-mockup. Asset: one e-commerce catalog product photo. Photograph three fabric resistance exercise loop bands in pastel gray, sage and dusty pink, neatly arranged. Photorealistic professional studio photography, warm pale-gray seamless backdrop and realistic soft contact shadow. Three-quarter product view unless clothing requires flat lay. Centered full product with generous margins, square composition. Natural materials, crisp fine detail, believable proportions, soft diffused daylight. One coherent product listing only. No brand logos, no writing, no text, no letters, no numbers, no watermarks, no people, no hands, no collage, no illustration. Match the stated product and color exactly.",
+  "original": "originals/sports-resistance-bands.png",
+  "photo": "photos/sports-resistance-bands.webp",
+  "width": 768,
+  "height": 768,
+  "bytes": 102144,
+  "sha256": "ac7b8d0365133b7237a38601bde93a5bb5836900740c071ec88470fe2d08c6e3"
+}

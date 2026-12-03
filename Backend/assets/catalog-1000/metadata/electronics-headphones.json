@@ -1,0 +1,12 @@
+{
+  "index": 2,
+  "id": "electronics-headphones",
+  "generator": "image_gen built-in",
+  "prompt": "Use case: product-mockup. Asset: one e-commerce catalog product photo. Photograph matte black over-ear wireless headphones, padded headband and realistic leatherette ear cushions. Photorealistic professional studio photography, warm pale-gray seamless backdrop and realistic soft contact shadow. Three-quarter product view unless clothing requires flat lay. Centered full product with generous margins, square composition. Natural materials, crisp fine detail, believable proportions, soft diffused daylight. One coherent product listing only. No brand logos, no writing, no text, no letters, no numbers, no watermarks, no people, no hands, no collage, no illustration. Match the stated product and color exactly.",
+  "original": "originals/electronics-headphones.png",
+  "photo": "photos/electronics-headphones.webp",
+  "width": 768,
+  "height": 768,
+  "bytes": 28088,
+  "sha256": "f8860247e26eb5c66f3f84211456b1f8fbcf05c954fae33f58e643227289265c"
+}

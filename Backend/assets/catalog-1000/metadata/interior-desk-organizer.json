@@ -1,0 +1,12 @@
+{
+  "index": 46,
+  "id": "interior-desk-organizer",
+  "generator": "image_gen built-in",
+  "prompt": "Use case: product-mockup. Asset: one e-commerce catalog product photo. Photograph a walnut wood desktop organizer with three compartments, empty. Photorealistic professional studio photography, warm pale-gray seamless backdrop and realistic soft contact shadow. Three-quarter product view unless clothing requires flat lay. Centered full product with generous margins, square composition. Natural materials, crisp fine detail, believable proportions, soft diffused daylight. One coherent product listing only. No brand logos, no writing, no text, no letters, no numbers, no watermarks, no people, no hands, no collage, no illustration. Match the stated product and color exactly.",
+  "original": "originals/interior-desk-organizer.png",
+  "photo": "photos/interior-desk-organizer.webp",
+  "width": 768,
+  "height": 768,
+  "bytes": 38752,
+  "sha256": "b7fd8c8db43141f5ba29b39ed168e4726c263ec3045c8d0f393a8fcfad94fd35"
+}

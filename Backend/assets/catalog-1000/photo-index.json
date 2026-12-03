@@ -1,0 +1,602 @@
+[
+  {
+    "index": 1,
+    "id": "electronics-earbuds",
+    "name": "Tai nghe không dây màu trắng ngà",
+    "photo": "photos/electronics-earbuds.webp"
+  },
+  {
+    "index": 2,
+    "id": "electronics-headphones",
+    "name": "Tai nghe chụp tai chống ồn màu đen",
+    "photo": "photos/electronics-headphones.webp"
+  },
+  {
+    "index": 3,
+    "id": "electronics-keyboard",
+    "name": "Bàn phím cơ nhỏ gọn màu kem",
+    "photo": "photos/electronics-keyboard.webp"
+  },
+  {
+    "index": 4,
+    "id": "electronics-mouse",
+    "name": "Chuột không dây công thái học",
+    "photo": "photos/electronics-mouse.webp"
+  },
+  {
+    "index": 5,
+    "id": "electronics-watch",
+    "name": "Đồng hồ thông minh dây silicone",
+    "photo": "photos/electronics-watch.webp"
+  },
+  {
+    "index": 6,
+    "id": "electronics-speaker",
+    "name": "Loa Bluetooth vải dệt mini",
+    "photo": "photos/electronics-speaker.webp"
+  },
+  {
+    "index": 7,
+    "id": "electronics-charger",
+    "name": "Củ sạc USB-C nhỏ gọn",
+    "photo": "photos/electronics-charger.webp"
+  },
+  {
+    "index": 8,
+    "id": "electronics-powerbank",
+    "name": "Pin dự phòng mỏng màu bạc",
+    "photo": "photos/electronics-powerbank.webp"
+  },
+  {
+    "index": 9,
+    "id": "electronics-webcam",
+    "name": "Webcam máy tính kèm nắp che",
+    "photo": "photos/electronics-webcam.webp"
+  },
+  {
+    "index": 10,
+    "id": "electronics-tablet-stand",
+    "name": "Giá đỡ máy tính bảng bằng nhôm",
+    "photo": "photos/electronics-tablet-stand.webp"
+  },
+  {
+    "index": 11,
+    "id": "fashion-cotton-tee",
+    "name": "Áo thun cotton cổ tròn màu kem",
+    "photo": "photos/fashion-cotton-tee.webp"
+  },
+  {
+    "index": 12,
+    "id": "fashion-polo",
+    "name": "Áo polo pique màu xanh navy",
+    "photo": "photos/fashion-polo.webp"
+  },
+  {
+    "index": 13,
+    "id": "fashion-linen-shirt",
+    "name": "Áo sơ mi linen dài tay",
+    "photo": "photos/fashion-linen-shirt.webp"
+  },
+  {
+    "index": 14,
+    "id": "fashion-denim-jacket",
+    "name": "Áo khoác denim xanh cổ điển",
+    "photo": "photos/fashion-denim-jacket.webp"
+  },
+  {
+    "index": 15,
+    "id": "fashion-hoodie",
+    "name": "Áo hoodie nỉ màu xám",
+    "photo": "photos/fashion-hoodie.webp"
+  },
+  {
+    "index": 16,
+    "id": "fashion-linen-pants",
+    "name": "Quần dài linen dáng suông",
+    "photo": "photos/fashion-linen-pants.webp"
+  },
+  {
+    "index": 17,
+    "id": "fashion-pleated-skirt",
+    "name": "Chân váy xếp ly màu nâu",
+    "photo": "photos/fashion-pleated-skirt.webp"
+  },
+  {
+    "index": 18,
+    "id": "fashion-knit-top",
+    "name": "Áo len dệt kim cổ tròn",
+    "photo": "photos/fashion-knit-top.webp"
+  },
+  {
+    "index": 19,
+    "id": "fashion-summer-dress",
+    "name": "Váy midi hoa nhí xanh pastel",
+    "photo": "photos/fashion-summer-dress.webp"
+  },
+  {
+    "index": 20,
+    "id": "fashion-blazer",
+    "name": "Áo blazer dáng cơ bản màu be",
+    "photo": "photos/fashion-blazer.webp"
+  },
+  {
+    "index": 21,
+    "id": "bags-footwear-sneakers",
+    "name": "Giày sneaker trắng đế cao su",
+    "photo": "photos/bags-footwear-sneakers.webp"
+  },
+  {
+    "index": 22,
+    "id": "bags-footwear-loafers",
+    "name": "Giày loafer da nâu cổ điển",
+    "photo": "photos/bags-footwear-loafers.webp"
+  },
+  {
+    "index": 23,
+    "id": "bags-footwear-sandals",
+    "name": "Dép sandal quai bản màu đen",
+    "photo": "photos/bags-footwear-sandals.webp"
+  },
+  {
+    "index": 24,
+    "id": "bags-footwear-ankle-boots",
+    "name": "Giày boot cổ thấp màu nâu",
+    "photo": "photos/bags-footwear-ankle-boots.webp"
+  },
+  {
+    "index": 25,
+    "id": "bags-footwear-heels",
+    "name": "Giày cao gót mũi nhọn màu nude",
+    "photo": "photos/bags-footwear-heels.webp"
+  },
+  {
+    "index": 26,
+    "id": "bags-footwear-backpack",
+    "name": "Balo vải chống bám bẩn màu navy",
+    "photo": "photos/bags-footwear-backpack.webp"
+  },
+  {
+    "index": 27,
+    "id": "bags-footwear-canvas-tote",
+    "name": "Túi tote canvas màu tự nhiên",
+    "photo": "photos/bags-footwear-canvas-tote.webp"
+  },
+  {
+    "index": 28,
+    "id": "bags-footwear-crossbody",
+    "name": "Túi đeo chéo da màu nâu",
+    "photo": "photos/bags-footwear-crossbody.webp"
+  },
+  {
+    "index": 29,
+    "id": "bags-footwear-wallet",
+    "name": "Ví gấp da trơn màu đen",
+    "photo": "photos/bags-footwear-wallet.webp"
+  },
+  {
+    "index": 30,
+    "id": "bags-footwear-suitcase",
+    "name": "Vali kéo cabin màu bạc",
+    "photo": "photos/bags-footwear-suitcase.webp"
+  },
+  {
+    "index": 31,
+    "id": "home-steel-pot",
+    "name": "Nồi inox ba đáy kèm nắp",
+    "photo": "photos/home-steel-pot.webp"
+  },
+  {
+    "index": 32,
+    "id": "home-frying-pan",
+    "name": "Chảo chống dính cán gỗ",
+    "photo": "photos/home-frying-pan.webp"
+  },
+  {
+    "index": 33,
+    "id": "home-kettle",
+    "name": "Ấm đun nước điện màu kem",
+    "photo": "photos/home-kettle.webp"
+  },
+  {
+    "index": 34,
+    "id": "home-rice-cooker",
+    "name": "Nồi cơm điện nhỏ gọn màu trắng",
+    "photo": "photos/home-rice-cooker.webp"
+  },
+  {
+    "index": 35,
+    "id": "home-glass-boxes",
+    "name": "Bộ hộp thủy tinh đựng thực phẩm",
+    "photo": "photos/home-glass-boxes.webp"
+  },
+  {
+    "index": 36,
+    "id": "home-plates",
+    "name": "Bộ đĩa gốm trắng viền nổi",
+    "photo": "photos/home-plates.webp"
+  },
+  {
+    "index": 37,
+    "id": "home-cutting-board",
+    "name": "Thớt gỗ tre bo góc",
+    "photo": "photos/home-cutting-board.webp"
+  },
+  {
+    "index": 38,
+    "id": "home-chef-knife",
+    "name": "Dao bếp inox cán gỗ",
+    "photo": "photos/home-chef-knife.webp"
+  },
+  {
+    "index": 39,
+    "id": "home-thermos",
+    "name": "Bình giữ nhiệt xanh rêu",
+    "photo": "photos/home-thermos.webp"
+  },
+  {
+    "index": 40,
+    "id": "home-coffee-maker",
+    "name": "Máy pha cà phê nhỏ gọn",
+    "photo": "photos/home-coffee-maker.webp"
+  },
+  {
+    "index": 41,
+    "id": "interior-table-lamp",
+    "name": "Đèn bàn chụp vải chân gỗ",
+    "photo": "photos/interior-table-lamp.webp"
+  },
+  {
+    "index": 42,
+    "id": "interior-vase",
+    "name": "Bình gốm trang trí màu kem",
+    "photo": "photos/interior-vase.webp"
+  },
+  {
+    "index": 43,
+    "id": "interior-pillow",
+    "name": "Gối tựa vải dệt màu xanh",
+    "photo": "photos/interior-pillow.webp"
+  },
+  {
+    "index": 44,
+    "id": "interior-candle",
+    "name": "Nến thơm trong hũ thủy tinh",
+    "photo": "photos/interior-candle.webp"
+  },
+  {
+    "index": 45,
+    "id": "interior-wall-clock",
+    "name": "Đồng hồ treo tường viền gỗ",
+    "photo": "photos/interior-wall-clock.webp"
+  },
+  {
+    "index": 46,
+    "id": "interior-desk-organizer",
+    "name": "Khay sắp xếp bàn làm việc",
+    "photo": "photos/interior-desk-organizer.webp"
+  },
+  {
+    "index": 47,
+    "id": "interior-coffee-table",
+    "name": "Bàn trà gỗ tròn nhỏ gọn",
+    "photo": "photos/interior-coffee-table.webp"
+  },
+  {
+    "index": 48,
+    "id": "interior-rattan-basket",
+    "name": "Giỏ mây đan có quai xách",
+    "photo": "photos/interior-rattan-basket.webp"
+  },
+  {
+    "index": 49,
+    "id": "interior-bedlinen",
+    "name": "Bộ chăn ga cotton màu be",
+    "photo": "photos/interior-bedlinen.webp"
+  },
+  {
+    "index": 50,
+    "id": "interior-accent-chair",
+    "name": "Ghế thư giãn chân gỗ",
+    "photo": "photos/interior-accent-chair.webp"
+  },
+  {
+    "index": 51,
+    "id": "beauty-cleanser",
+    "name": "Sữa rửa mặt dịu nhẹ dạng tuýp",
+    "photo": "photos/beauty-cleanser.webp"
+  },
+  {
+    "index": 52,
+    "id": "beauty-serum",
+    "name": "Serum dưỡng da chai nhỏ giọt",
+    "photo": "photos/beauty-serum.webp"
+  },
+  {
+    "index": 53,
+    "id": "beauty-moisturizer",
+    "name": "Kem dưỡng ẩm trong hũ thủy tinh",
+    "photo": "photos/beauty-moisturizer.webp"
+  },
+  {
+    "index": 54,
+    "id": "beauty-sunscreen",
+    "name": "Kem chống nắng tuýp màu vàng",
+    "photo": "photos/beauty-sunscreen.webp"
+  },
+  {
+    "index": 55,
+    "id": "beauty-lipstick",
+    "name": "Son thỏi màu đỏ đất",
+    "photo": "photos/beauty-lipstick.webp"
+  },
+  {
+    "index": 56,
+    "id": "beauty-shampoo",
+    "name": "Dầu gội chai vòi nhấn",
+    "photo": "photos/beauty-shampoo.webp"
+  },
+  {
+    "index": 57,
+    "id": "beauty-conditioner",
+    "name": "Dầu xả chai màu kem",
+    "photo": "photos/beauty-conditioner.webp"
+  },
+  {
+    "index": 58,
+    "id": "beauty-shower-gel",
+    "name": "Sữa tắm chai xanh nhạt",
+    "photo": "photos/beauty-shower-gel.webp"
+  },
+  {
+    "index": 59,
+    "id": "beauty-perfume",
+    "name": "Nước hoa chai thủy tinh vuông",
+    "photo": "photos/beauty-perfume.webp"
+  },
+  {
+    "index": 60,
+    "id": "beauty-makeup-brushes",
+    "name": "Bộ cọ trang điểm cán gỗ",
+    "photo": "photos/beauty-makeup-brushes.webp"
+  },
+  {
+    "index": 61,
+    "id": "sports-yoga-mat",
+    "name": "Thảm yoga màu xanh sage",
+    "photo": "photos/sports-yoga-mat.webp"
+  },
+  {
+    "index": 62,
+    "id": "sports-dumbbells",
+    "name": "Bộ tạ tay phủ cao su",
+    "photo": "photos/sports-dumbbells.webp"
+  },
+  {
+    "index": 63,
+    "id": "sports-resistance-bands",
+    "name": "Bộ dây kháng lực tập luyện",
+    "photo": "photos/sports-resistance-bands.webp"
+  },
+  {
+    "index": 64,
+    "id": "sports-jump-rope",
+    "name": "Dây nhảy tay cầm chống trượt",
+    "photo": "photos/sports-jump-rope.webp"
+  },
+  {
+    "index": 65,
+    "id": "sports-badminton",
+    "name": "Vợt cầu lông kèm bao bảo vệ",
+    "photo": "photos/sports-badminton.webp"
+  },
+  {
+    "index": 66,
+    "id": "sports-basketball",
+    "name": "Bóng rổ bề mặt nhám",
+    "photo": "photos/sports-basketball.webp"
+  },
+  {
+    "index": 67,
+    "id": "sports-soccer-ball",
+    "name": "Bóng đá họa tiết trắng đen",
+    "photo": "photos/sports-soccer-ball.webp"
+  },
+  {
+    "index": 68,
+    "id": "sports-cycling-helmet",
+    "name": "Mũ bảo hiểm xe đạp thoáng khí",
+    "photo": "photos/sports-cycling-helmet.webp"
+  },
+  {
+    "index": 69,
+    "id": "sports-gym-bag",
+    "name": "Túi thể thao có ngăn giày",
+    "photo": "photos/sports-gym-bag.webp"
+  },
+  {
+    "index": 70,
+    "id": "sports-foam-roller",
+    "name": "Con lăn massage tập luyện",
+    "photo": "photos/sports-foam-roller.webp"
+  },
+  {
+    "index": 71,
+    "id": "stationery-notebook",
+    "name": "Sổ tay bìa vải màu xanh",
+    "photo": "photos/stationery-notebook.webp"
+  },
+  {
+    "index": 72,
+    "id": "stationery-pens",
+    "name": "Bộ bút bi thân kim loại",
+    "photo": "photos/stationery-pens.webp"
+  },
+  {
+    "index": 73,
+    "id": "stationery-markers",
+    "name": "Bộ bút màu đầu cọ",
+    "photo": "photos/stationery-markers.webp"
+  },
+  {
+    "index": 74,
+    "id": "stationery-pencil-case",
+    "name": "Hộp bút vải canvas khóa kéo",
+    "photo": "photos/stationery-pencil-case.webp"
+  },
+  {
+    "index": 75,
+    "id": "stationery-calendar",
+    "name": "Lịch bàn gỗ tối giản",
+    "photo": "photos/stationery-calendar.webp"
+  },
+  {
+    "index": 76,
+    "id": "stationery-sketchbook",
+    "name": "Sổ vẽ bìa kraft gáy xoắn",
+    "photo": "photos/stationery-sketchbook.webp"
+  },
+  {
+    "index": 77,
+    "id": "stationery-ruler-set",
+    "name": "Bộ thước học tập trong suốt",
+    "photo": "photos/stationery-ruler-set.webp"
+  },
+  {
+    "index": 78,
+    "id": "stationery-sticky-notes",
+    "name": "Giấy ghi chú màu pastel",
+    "photo": "photos/stationery-sticky-notes.webp"
+  },
+  {
+    "index": 79,
+    "id": "stationery-bookstand",
+    "name": "Giá đỡ sách gỗ gấp gọn",
+    "photo": "photos/stationery-bookstand.webp"
+  },
+  {
+    "index": 80,
+    "id": "stationery-scissors",
+    "name": "Kéo văn phòng cán mềm",
+    "photo": "photos/stationery-scissors.webp"
+  },
+  {
+    "index": 81,
+    "id": "food-coffee-beans",
+    "name": "Cà phê hạt rang mộc túi 250 g",
+    "photo": "photos/food-coffee-beans.webp"
+  },
+  {
+    "index": 82,
+    "id": "food-green-tea",
+    "name": "Trà xanh lá khô hộp 100 g",
+    "photo": "photos/food-green-tea.webp"
+  },
+  {
+    "index": 83,
+    "id": "food-cashews",
+    "name": "Hạt điều rang túi 250 g",
+    "photo": "photos/food-cashews.webp"
+  },
+  {
+    "index": 84,
+    "id": "food-almonds",
+    "name": "Hạnh nhân nguyên hạt túi 250 g",
+    "photo": "photos/food-almonds.webp"
+  },
+  {
+    "index": 85,
+    "id": "food-dried-mango",
+    "name": "Xoài sấy dẻo túi 200 g",
+    "photo": "photos/food-dried-mango.webp"
+  },
+  {
+    "index": 86,
+    "id": "food-honey",
+    "name": "Mật ong chai thủy tinh 500 g",
+    "photo": "photos/food-honey.webp"
+  },
+  {
+    "index": 87,
+    "id": "food-granola",
+    "name": "Ngũ cốc granola túi 400 g",
+    "photo": "photos/food-granola.webp"
+  },
+  {
+    "index": 88,
+    "id": "food-brown-rice",
+    "name": "Gạo lứt túi 1 kg",
+    "photo": "photos/food-brown-rice.webp"
+  },
+  {
+    "index": 89,
+    "id": "food-spaghetti",
+    "name": "Mì spaghetti gói 500 g",
+    "photo": "photos/food-spaghetti.webp"
+  },
+  {
+    "index": 90,
+    "id": "food-cookies",
+    "name": "Bánh quy bơ hộp thiếc",
+    "photo": "photos/food-cookies.webp"
+  },
+  {
+    "index": 91,
+    "id": "pets-cat-food",
+    "name": "Thức ăn khô cho mèo túi 1 kg",
+    "photo": "photos/pets-cat-food.webp"
+  },
+  {
+    "index": 92,
+    "id": "pets-dog-food",
+    "name": "Thức ăn khô cho chó túi 1 kg",
+    "photo": "photos/pets-dog-food.webp"
+  },
+  {
+    "index": 93,
+    "id": "pets-cat-litter",
+    "name": "Cát vệ sinh cho mèo túi 5 lít",
+    "photo": "photos/pets-cat-litter.webp"
+  },
+  {
+    "index": 94,
+    "id": "pets-pet-bed",
+    "name": "Đệm nằm tròn cho thú cưng",
+    "photo": "photos/pets-pet-bed.webp"
+  },
+  {
+    "index": 95,
+    "id": "pets-cat-toy",
+    "name": "Cần câu đồ chơi cho mèo",
+    "photo": "photos/pets-cat-toy.webp"
+  },
+  {
+    "index": 96,
+    "id": "pets-leash",
+    "name": "Dây dắt thú cưng bằng vải",
+    "photo": "photos/pets-leash.webp"
+  },
+  {
+    "index": 97,
+    "id": "pets-pet-bowl",
+    "name": "Bát ăn inox đế chống trượt",
+    "photo": "photos/pets-pet-bowl.webp"
+  },
+  {
+    "index": 98,
+    "id": "pets-pet-carrier",
+    "name": "Túi vận chuyển thú cưng",
+    "photo": "photos/pets-pet-carrier.webp"
+  },
+  {
+    "index": 99,
+    "id": "pets-pet-brush",
+    "name": "Lược chải lông cán gỗ",
+    "photo": "photos/pets-pet-brush.webp"
+  },
+  {
+    "index": 100,
+    "id": "pets-scratching-post",
+    "name": "Trụ cào móng mèo đế vuông",
+    "photo": "photos/pets-scratching-post.webp"
+  }
+]

@@ -1,0 +1,12 @@
+{
+  "index": 21,
+  "id": "bags-footwear-sneakers",
+  "generator": "image_gen built-in",
+  "prompt": "Use case: product-mockup. Asset: one e-commerce catalog product photo. Photograph a pair of white low-top sneakers with cream rubber soles and clean stitched panels. Photorealistic professional studio photography, warm pale-gray seamless backdrop and realistic soft contact shadow. Three-quarter product view unless clothing requires flat lay. Centered full product with generous margins, square composition. Natural materials, crisp fine detail, believable proportions, soft diffused daylight. One coherent product listing only. No brand logos, no writing, no text, no letters, no numbers, no watermarks, no people, no hands, no collage, no illustration. Match the stated product and color exactly.",
+  "original": "originals/bags-footwear-sneakers.png",
+  "photo": "photos/bags-footwear-sneakers.webp",
+  "width": 768,
+  "height": 768,
+  "bytes": 23668,
+  "sha256": "960f2bb64e342536b06e0ee47d366f18988d0c6f2dd1ff85176d51ebf56bf188"
+}

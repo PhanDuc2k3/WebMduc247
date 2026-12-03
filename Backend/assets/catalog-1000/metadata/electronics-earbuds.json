@@ -1,0 +1,12 @@
+{
+  "index": 1,
+  "id": "electronics-earbuds",
+  "generator": "image_gen built-in",
+  "prompt": "Use case: product-mockup. Create one premium photorealistic e-commerce product photograph of a pair of matte ivory wireless in-ear earbuds with a matching open charging case. Studio product photography, warm pale-gray seamless background, subtle real shadow, three-quarter view, subject centered and fully visible with generous margins, crisp realistic plastic and metal texture. Square crop. No brand marks, no letters, no numbers, no watermark. This is an actual product asset for a Vietnamese marketplace, not a webpage mockup, collage, illustration or icon.",
+  "original": "originals/electronics-earbuds.png",
+  "photo": "photos/electronics-earbuds.webp",
+  "width": 768,
+  "height": 768,
+  "bytes": 15602,
+  "sha256": "f6b9fc5b12070c250f816be27c8077affcc99cd94f0bb80afc945a93d6478d9f"
+}

@@ -1,0 +1,12 @@
+{
+  "index": 76,
+  "id": "stationery-sketchbook",
+  "generator": "image_gen built-in",
+  "prompt": "Use case: product-mockup. Asset: one e-commerce catalog product photo. Photograph an unbranded kraft cover spiral-bound sketchbook with a blank cream page partly visible. Photorealistic professional studio photography, warm pale-gray seamless backdrop and realistic soft contact shadow. Three-quarter product view unless clothing requires flat lay. Centered full product with generous margins, square composition. Natural materials, crisp fine detail, believable proportions, soft diffused daylight. One coherent product listing only. No brand logos, no writing, no text, no letters, no numbers, no watermarks, no people, no hands, no collage, no illustration. Match the stated product and color exactly.",
+  "original": "originals/stationery-sketchbook.png",
+  "photo": "photos/stationery-sketchbook.webp",
+  "width": 768,
+  "height": 768,
+  "bytes": 52472,
+  "sha256": "7963f935467e3c05d12b0ed762d2d6022dcabab414f4ceb8d781defdc485391f"
+}

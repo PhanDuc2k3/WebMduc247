@@ -1,0 +1,12 @@
+{
+  "index": 73,
+  "id": "stationery-markers",
+  "generator": "image_gen built-in",
+  "prompt": "Use case: product-mockup. Asset: one e-commerce catalog product photo. Photograph a neatly arranged set of twelve colorful brush markers with plain white barrels and colored caps. Photorealistic professional studio photography, warm pale-gray seamless backdrop and realistic soft contact shadow. Three-quarter product view unless clothing requires flat lay. Centered full product with generous margins, square composition. Natural materials, crisp fine detail, believable proportions, soft diffused daylight. One coherent product listing only. No brand logos, no writing, no text, no letters, no numbers, no watermarks, no people, no hands, no collage, no illustration. Match the stated product and color exactly.",
+  "original": "originals/stationery-markers.png",
+  "photo": "photos/stationery-markers.webp",
+  "width": 768,
+  "height": 768,
+  "bytes": 34306,
+  "sha256": "4742e5731d5b12e857fd638537b9e567ed35c778867084d5dd6f122d361546b2"
+}
