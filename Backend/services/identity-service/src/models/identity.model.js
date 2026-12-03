@@ -1,4 +1,5 @@
 import pg from 'pg';
+import { kafkaEnabled, publishNotification } from '../../../../packages/event-bus/index.js';
 
 export class IdentityRepository {
   constructor(connectionString) { this.pool = new pg.Pool({ connectionString }); }
@@ -73,7 +74,7 @@ export class IdentityRepository {
     });
   }
   async publishEvents(webhookUrl, webhookToken) {
-    if (!webhookUrl || !webhookToken) return false;
+    if (!kafkaEnabled() && (!webhookUrl || !webhookToken)) return false;
     return this.transaction(async db => {
       const { rows } = await db.query(`SELECT id,event_type,payload,attempts FROM identity_outbox
         WHERE published_at IS NULL AND dead_letter_at IS NULL AND next_attempt_at<=now()
@@ -81,14 +82,8 @@ export class IdentityRepository {
       const event = rows[0];
       if (!event) return false;
       try {
-        const response = await fetch(webhookUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'X-Identity-Event-Token': webhookToken,
-            'X-Event-Id': String(event.id) },
-          body: JSON.stringify({ type: event.event_type, payload: event.payload }),
-          signal: AbortSignal.timeout(5000),
-        });
-        if (!response.ok) throw new Error(`Identity event receiver returned ${response.status}`);
+        await publishNotification('identity', event.id,
+          { type: event.event_type, payload: event.payload }, { webhookUrl, token: webhookToken });
         await db.query('UPDATE identity_outbox SET published_at=now(),last_error=NULL WHERE id=$1', [event.id]);
       } catch (error) {
         const attempts = event.attempts + 1;

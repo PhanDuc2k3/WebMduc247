@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
+import { kafkaEnabled, publishNotification } from '../../../packages/event-bus/index.js';
 import { MomoProvider } from './momo.js';
 import { VietqrProvider } from './vietqr.js';
 
@@ -564,7 +565,7 @@ export class PaymentService {
     finally { db.release(); }
   }
   async publishNotificationOutbox(webhookUrl,webhookToken){
-    if(!webhookUrl||!webhookToken)return false;
+    if(!kafkaEnabled()&&(!webhookUrl||!webhookToken))return false;
     const db=await this.pool.connect();
     try{await db.query('BEGIN');
       const event=(await db.query(`SELECT id,event_type,aggregate_id,payload,notification_attempts
@@ -574,12 +575,8 @@ export class PaymentService {
           AND event_type IN ('PaymentSucceeded.v1','RefundSucceeded.v1')
         ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED`)).rows[0];
       if(!event){await db.query('COMMIT');return false;}
-      try{const response=await fetch(webhookUrl,{method:'POST',
-        headers:{'Content-Type':'application/json','X-Payment-Notification-Token':webhookToken,
-          'X-Event-Id':String(event.id)},
-        body:JSON.stringify({id:event.id,type:event.event_type,aggregateId:event.aggregate_id,
-          payload:event.payload}),signal:AbortSignal.timeout(5000)});
-        if(!response.ok)throw new Error('Notification returned '+response.status);
+      try{await publishNotification('payment',event.id,{id:event.id,type:event.event_type,
+        aggregateId:event.aggregate_id,payload:event.payload},{webhookUrl,token:webhookToken});
         await db.query('UPDATE payment_service.payment_outbox SET notification_sent_at=now() WHERE id=$1',
           [event.id]);
       }catch(error){const attempts=event.notification_attempts+1,delay=Math.min(300,2**Math.min(attempts,8));

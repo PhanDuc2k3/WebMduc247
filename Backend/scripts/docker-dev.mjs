@@ -23,7 +23,7 @@ if (config.migration) {
   if (result.status !== 0) process.exit(result.status || 1);
 }
 
-const paths = [`services/${service}/src`, ...config.shared];
+const paths = [`services/${service}/src`, 'packages/event-bus', ...config.shared];
 const args = [
   'node_modules/nodemon/bin/nodemon.js', '--legacy-watch', '--polling-interval', '1000', '--delay', '500ms',
   ...paths.flatMap(item => ['--watch', item]),

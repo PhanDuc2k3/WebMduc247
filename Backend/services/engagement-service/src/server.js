@@ -1,4 +1,5 @@
 import http from 'node:http';
+import { startNotificationConsumer } from '../../../packages/event-bus/index.js';
 import pg from 'pg';
 import { timingSafeEqual } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
@@ -223,7 +224,8 @@ export function createHandler(promotion=service,reviewService=reviews,notifier=n
     }
   };
 }
-export function startServer(){
+export async function startServer(){
+  const eventConsumer=await startNotificationConsumer((...args)=>notifications.ingest(...args));
   const server=http.createServer(createHandler());
   notificationIo=new Server(server,{cors:{origin:frontendOrigin,methods:['GET','POST']},
     maxHttpBufferSize:32768});
@@ -243,8 +245,9 @@ export function startServer(){
   },5000);
   const cleanupTimer=setInterval(()=>void notifications.cleanup().catch(error=>
     console.error('Notification cleanup failed:',error.code||error.name)),3600_000);
-  process.on('SIGTERM',()=>{clearInterval(timer);clearInterval(emailTimer);clearInterval(cleanupTimer);
-    notificationIo.close();void pool.end();});
+  process.on('SIGTERM',async()=>{clearInterval(timer);clearInterval(emailTimer);clearInterval(cleanupTimer);
+    await eventConsumer.close();notificationIo.close();await pool.end();});
   return server;
 }
-if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href) startServer();
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)
+  startServer().catch(error=>{console.error('Engagement startup failed:',error.message);process.exit(1);});

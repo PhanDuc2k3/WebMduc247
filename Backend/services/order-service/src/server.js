@@ -1,4 +1,5 @@
 import http from 'node:http';
+import { kafkaEnabled, closeEventPublisher } from '../../../packages/event-bus/index.js';
 import pg from 'pg';
 import { pathToFileURL } from 'node:url';
 import { timingSafeEqual } from 'node:crypto';
@@ -349,7 +350,7 @@ export function startServer() {
   },5000);
   let notifying=false;
   const notificationTimer=setInterval(()=>{
-    if(notifying||!notificationWebhookUrl||!notificationWebhookToken)return;
+    if(notifying||(!kafkaEnabled()&&(!notificationWebhookUrl||!notificationWebhookToken)))return;
     notifying=true;
     (async()=>{for(let i=0;i<10;i++)if(!(await service.publishNotificationOutbox(
       notificationWebhookUrl,notificationWebhookToken)))break;})()
@@ -361,7 +362,7 @@ export function startServer() {
     clearInterval(returnTimer);
     clearInterval(queueTimer);
     clearInterval(outboxTimer); clearInterval(notificationTimer);
-    server.close(); void pool.end(); });
+    server.close(); void closeEventPublisher(); void pool.end(); });
   return server;
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) startServer();

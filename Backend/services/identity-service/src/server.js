@@ -1,4 +1,5 @@
 import http from 'node:http';
+import { kafkaEnabled, closeEventPublisher } from '../../../packages/event-bus/index.js';
 import { createHmac } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import nodemailer from 'nodemailer';
@@ -65,7 +66,7 @@ server.listen(config.port, () => console.log(`Identity service listening on ${co
 const mailTimer = setInterval(() => repo.deliverEmails(mailer.deliver).catch(() => console.error('Email delivery worker failed')), 5000);
 let publishing = false;
 const eventTimer = setInterval(() => {
-  if (publishing || !config.eventWebhookUrl) return;
+  if (publishing || (!kafkaEnabled() && !config.eventWebhookUrl)) return;
   publishing = true;
   (async () => { for (let i = 0; i < 10; i++) if (!(await repo.publishEvents(config.eventWebhookUrl, config.eventWebhookToken))) break; })()
     .catch(() => console.error('Identity event delivery worker failed'))
@@ -78,5 +79,6 @@ process.on('SIGTERM', async () => {
   clearInterval(cleanupTimer);
   clearInterval(userTimer);
   server.close();
+  await closeEventPublisher();
   await repo.close();
 });

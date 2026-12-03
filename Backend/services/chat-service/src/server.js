@@ -1,4 +1,5 @@
 import http from 'node:http';
+import { kafkaEnabled, publishNotification, closeEventPublisher } from '../../../packages/event-bus/index.js';
 import { pathToFileURL } from 'node:url';
 import { timingSafeEqual } from 'node:crypto';
 import { existsSync } from 'node:fs';
@@ -168,7 +169,7 @@ export function attachSockets(io,chat,deliver){
   });
 }
 async function publishOffline(chat,env){
-  if(!env.CHAT_NOTIFICATION_WEBHOOK_URL||!env.CHAT_NOTIFICATION_WEBHOOK_TOKEN){
+  if(!kafkaEnabled(env)&&(!env.CHAT_NOTIFICATION_WEBHOOK_URL||!env.CHAT_NOTIFICATION_WEBHOOK_TOKEN)){
     await chat.repo.chat_outbox.updateMany({publishedAt:null},{$set:{publishedAt:new Date(),
       outcome:'NOT_CONFIGURED'}});
     return false;
@@ -176,13 +177,10 @@ async function publishOffline(chat,env){
   const row=await chat.repo.chat_outbox.findOne({publishedAt:null,nextAttemptAt:{$lte:new Date()}},
     {sort:{createdAt:1}});
   if(!row)return false;
-  try{const response=await fetch(env.CHAT_NOTIFICATION_WEBHOOK_URL,{method:'POST',
-    headers:{'Content-Type':'application/json','X-Chat-Event-Token':env.CHAT_NOTIFICATION_WEBHOOK_TOKEN,
-      'X-Event-Id':String(row._id)},body:JSON.stringify({type:row.eventType,
+  try{await publishNotification('chat',String(row._id),{type:row.eventType,
         messageId:String(row.messageId),conversationId:String(row.conversationId),
-        storeId:row.storeId,buyerId:row.buyerId,senderId:row.senderId}),
-    signal:AbortSignal.timeout(5000)});
-    if(!response.ok)throw new Error('notification unavailable');
+        storeId:row.storeId,buyerId:row.buyerId,senderId:row.senderId},
+      {webhookUrl:env.CHAT_NOTIFICATION_WEBHOOK_URL,token:env.CHAT_NOTIFICATION_WEBHOOK_TOKEN});
     await chat.repo.chat_outbox.updateOne({_id:row._id},{$set:{publishedAt:new Date(),outcome:'OFFLINE'}});
     return true;
   }catch{const attempts=row.attempts+1;
@@ -197,9 +195,9 @@ export async function startServer(){
     throw new Error('CHAT_MONGO_URL and INVENTORY_INTERNAL_TOKEN are required');
   if(!['selective','all','off'].includes(env.CHAT_CLAUDE_MODE||'selective'))
     throw new Error('CHAT_CLAUDE_MODE must be selective, all or off');
-  if(env.CHAT_NOTIFICATION_WEBHOOK_URL&&!env.CHAT_NOTIFICATION_WEBHOOK_TOKEN)
+  if(!kafkaEnabled(env)&&env.CHAT_NOTIFICATION_WEBHOOK_URL&&!env.CHAT_NOTIFICATION_WEBHOOK_TOKEN)
     throw new Error('CHAT_NOTIFICATION_WEBHOOK_TOKEN is required when webhook is configured');
-  if(env.NODE_ENV==='production'&&[env.CHAT_NOTIFICATION_WEBHOOK_URL,env.CHAT_INTENT_URL]
+  if(env.NODE_ENV==='production'&&[...(!kafkaEnabled(env)?[env.CHAT_NOTIFICATION_WEBHOOK_URL]:[]),env.CHAT_INTENT_URL]
     .some(url=>url&&!url.startsWith('https://')))
     throw new Error('Production Chat webhook and intent URLs must use HTTPS');
   const retentionDays=Number(env.CHAT_RETENTION_DAYS||365);
@@ -236,6 +234,7 @@ export async function startServer(){
       .catch(()=>{}).finally(()=>{publishing=false;});
   },5000);
   process.on('SIGTERM',()=>{clearInterval(cleanupTimer);clearInterval(notifyTimer);
+    void closeEventPublisher();
     io.close();server.close();void connection.close();});
   console.log(`Chat Service listening on ${port}`);
   return {server,io,chat,attachments,connection};

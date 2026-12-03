@@ -1,3 +1,4 @@
+import { kafkaEnabled } from '../../../../packages/event-bus/index.js';
 const required = (env, key) => {
   const value = env[key];
   if (!value) throw new Error(`Missing ${key}`);
@@ -71,7 +72,7 @@ export function loadConfig(env = process.env) {
   if(env.NODE_ENV==='production'&&!config.adminMfaKey)throw new Error('Production ADMIN_MFA_KEY is required');
   if (env.NODE_ENV === 'production' && config.objectStorage?.publicEndpoint && !config.objectStorage.publicEndpoint.startsWith('https://')) throw new Error('Production S3_PUBLIC_ENDPOINT must use HTTPS');
   if (env.NODE_ENV === 'production' && config.phoneSender.mode === 'sms-webhook' && !config.phoneSender.webhookUrl.startsWith('https://')) throw new Error('Production SMS_WEBHOOK_URL must use HTTPS');
-  if (config.eventWebhookUrl && !config.eventWebhookToken) throw new Error('IDENTITY_EVENT_WEBHOOK_TOKEN is required');
-  if (env.NODE_ENV === 'production' && config.eventWebhookUrl && !config.eventWebhookUrl.startsWith('https://')) throw new Error('Production IDENTITY_EVENT_WEBHOOK_URL must use HTTPS');
+  if (!kafkaEnabled(env) && config.eventWebhookUrl && !config.eventWebhookToken) throw new Error('IDENTITY_EVENT_WEBHOOK_TOKEN is required');
+  if (!kafkaEnabled(env) && env.NODE_ENV === 'production' && config.eventWebhookUrl && !config.eventWebhookUrl.startsWith('https://')) throw new Error('Production IDENTITY_EVENT_WEBHOOK_URL must use HTTPS');
   return config;
 }
