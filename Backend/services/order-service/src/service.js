@@ -1,5 +1,8 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { kafkaEnabled, publishNotification } from '../../../packages/event-bus/index.js';
+import {walletDemoEnabled} from '../../../packages/contracts/wallet-demo.js';
+import {walletVnpaySandboxEnabled} from '../../../packages/contracts/wallet-vnpay-sandbox.js';
+import {vnpayDemoEnabled} from '../../../packages/contracts/vnpay-demo.js';
 
 export class OrderError extends Error {
   constructor(status, code, message, details) { super(message); Object.assign(this, { status, code, details }); }
@@ -12,7 +15,10 @@ const sum = values => values.reduce((total, value) => total + value, 0);
 export class OrderService {
   constructor(pool, catalogUrl, identityUrl, inventoryToken) {
     Object.assign(this, { pool, catalogUrl, identityUrl, inventoryToken });
+    this.eventNamespace=vnpayDemoEnabled(process.env,'ORDER')?'vnpay-demo:':walletDemoEnabled(process.env,'ORDER')?'wallet-demo:':walletVnpaySandboxEnabled(process.env,'ORDER')?'vnpay-sandbox:':'';
     this.onlineMethods = new Set(String(process.env.ORDER_ONLINE_METHODS || '').split(',').map(item=>item.trim().toUpperCase()).filter(Boolean));
+    this.onlineMethods.add('WALLET');
+    if(this.eventNamespace==='vnpay-demo:')this.onlineMethods.add('VNPAY');
     this.engagementUrl=process.env.ORDER_ENGAGEMENT_URL||'http://127.0.0.1:5105';
     this.promotionToken=process.env.PROMOTION_INTERNAL_TOKEN||'';
   }
@@ -551,8 +557,8 @@ export class OrderService {
            'ReturnRequested.v1','ReturnApproved.v1','RefundRequested.v1','CaseInformationRequested.v1','CasePublicMessage.v1','CaseDecisionPublished.v1','CaseAppealUpdated.v1')
         ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED`)).rows[0];
       if(!event){await db.query('COMMIT');return false;}
-      try{await publishNotification('order',event.id,{id:event.id,type:event.event_type,
-        aggregateId:event.aggregate_id,payload:event.payload},{webhookUrl,token:webhookToken});
+      try{await publishNotification('order',this.eventNamespace?this.eventNamespace+event.id:event.id,{id:event.id,type:event.event_type,
+        aggregateId:event.aggregate_id,payload:{...event.payload,...(this.eventNamespace?{demo:true}:{})}},{webhookUrl,token:webhookToken});
         await db.query('UPDATE order_service.order_outbox SET notification_sent_at=now() WHERE id=$1',
           [event.id]);
       }catch(error){const attempts=event.notification_attempts+1,delay=Math.min(300,2**Math.min(attempts,8));

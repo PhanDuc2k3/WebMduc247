@@ -10,7 +10,7 @@ export class PaymentAdminOperations {
   async list(actor,kind,query={}){
     requireAdminScope(actor,'finance.view_sensitive',{});const refunds=this.kind(kind);
     const f=operationsQuery(query,refunds?refundStatuses:paymentStatuses,['provider','review']);
-    if(query.provider&&!['MOMO','VIETQR','COD'].includes(query.provider)||query.review&&!['true','false'].includes(query.review))throw new PlatformAdminError(400,'INVALID_ADMIN_FILTER','Bộ lọc không hợp lệ.');
+    if(query.provider&&!['VNPAY','VIETQR','COD'].includes(query.provider)||query.review&&!['true','false'].includes(query.review))throw new PlatformAdminError(400,'INVALID_ADMIN_FILTER','Bộ lọc không hợp lệ.');
     const args=[f.pattern,f.status,f.from,f.to,query.provider||'',query.review||''];
     const from=refunds?'payment_service.refunds r JOIN payment_service.payment_intents p ON p.id=r.payment_intent_id':'payment_service.payment_intents p';
     const a=refunds?'r':'p';
@@ -49,7 +49,7 @@ export class PaymentAdminOperations {
       needsReview:row.provider!=='COD'&&paid>0&&group.paymentStatus==='UNPAID',
       orders:group.orders.map(o=>({id:adminId(o.id),status:o.status,paymentStatus:o.paymentStatus,amountMinor:adminMoney(o.amountMinor)}))};}catch{}
     return {record:{...this.dto(row),providerReference:refunds?row.provider_refund_ref:row.provider_order_ref,lastCheckedAt:row.last_reconciled_at,
-      recheckRequestedAt:row.admin_recheck_requested_at,canRecheck:row.provider==='MOMO'&&['INITIATED','PENDING'].includes(row.status)},
+      recheckRequestedAt:row.admin_recheck_requested_at,canRecheck:row.provider==='VNPAY'&&['INITIATED','PENDING'].includes(row.status)},
       amounts:{expected:adminMoney(intent.amount_minor),paid,refunded:adminMoney(sums.refunded),reserved:adminMoney(sums.reserved),remaining:Math.max(0,paid-adminMoney(sums.refunded)-adminMoney(sums.reserved))},
       orderSource,transactions:transactions.rows.map(t=>({...t,amount_minor:adminMoney(t.amount_minor)})),refunds:refundRows.rows.map(r=>({...r,amount_minor:adminMoney(r.amount_minor)})),checks:checks.rows,events:events.rows,outbox:outbox.rows,
       guidance:row.provider==='VIETQR'?'Chuyển khoản cần đối soát ngân hàng có chứng từ; không xác nhận thủ công từ màn này.':row.status==='FAILED'?'Mở hồ sơ nguồn để xem điều kiện thử lại. Không tạo một khoản hoàn mới khi giao dịch cũ chưa rõ kết quả.':'Yêu cầu kiểm tra lại chỉ đưa giao dịch vào worker xác minh qua provider; chưa có nghĩa đã thu hoặc hoàn tiền.'};
@@ -64,7 +64,7 @@ export class PaymentAdminOperations {
       const row=(await db.query(`SELECT * FROM payment_service.${table} WHERE id=$1 FOR UPDATE`,[id])).rows[0];
       if(!row)throw new PlatformAdminError(404,'TRANSACTION_NOT_FOUND','Không tìm thấy giao dịch.');
       if(Number(refunds?row.admin_version:row.version)!==cmd.version)throw new PlatformAdminError(409,'VERSION_CONFLICT','Giao dịch đã đổi; hãy tải lại.');
-      if(row.provider!=='MOMO'||!['INITIATED','PENDING'].includes(row.status))throw new PlatformAdminError(409,'RECHECK_NOT_ALLOWED','Trạng thái/provider này không hỗ trợ kiểm tra lại tự động.');
+      if(row.provider!=='VNPAY'||!['INITIATED','PENDING'].includes(row.status))throw new PlatformAdminError(409,'RECHECK_NOT_ALLOWED','Trạng thái/provider này không hỗ trợ kiểm tra lại tự động.');
       if(row.admin_recheck_requested_at&&Date.now()-Date.parse(row.admin_recheck_requested_at)<60000)throw new PlatformAdminError(429,'RECHECK_RATE_LIMIT','Chờ ít nhất một phút trước khi yêu cầu kiểm tra tiếp.');
       await db.query(`UPDATE payment_service.${table} SET admin_recheck_requested_at=now(),${refunds?'last_reconciled_at=NULL':'next_reconcile_at=now(),version=version+1'} WHERE id=$1`,[id]);
       await db.query('INSERT INTO payment_service.admin_operations(actor_id,request_id,kind,target_id,reason,read_version) VALUES($1,$2,$3,$4,$5,$6)',[actor.id,cmd.requestId,kind,id,cmd.reason,cmd.version]);

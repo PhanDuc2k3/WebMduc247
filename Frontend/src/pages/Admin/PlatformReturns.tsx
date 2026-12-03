@@ -171,7 +171,7 @@ export default function PlatformReturns() {
       <form className="pa-search" onSubmit={search}><Search size={17}/><input aria-label="Tìm yêu cầu trả hàng" placeholder="Mã yêu cầu, đơn hàng, tên shop…" maxLength={100} value={draft} onChange={event => setDraft(event.target.value)}/><button type="submit">Tìm kiếm</button></form></div>
       <div className="pa-filters pa-return-filters">
         <label>Trạng thái<select value={status} onChange={event => filter('status',event.target.value)}><option value="">Tất cả trạng thái</option>{statuses.map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-        <label>Thanh toán<select value={paymentMethod} onChange={event => filter('paymentMethod',event.target.value)}><option value="">Tất cả phương thức</option>{['COD','MOMO','VIETQR'].map(value => <option key={value} value={value}>{value}</option>)}</select></label>
+        <label>Thanh toán<select value={paymentMethod} onChange={event => filter('paymentMethod',event.target.value)}><option value="">Tất cả phương thức</option>{['COD','VNPAY','VIETQR'].map(value => <option key={value} value={value}>{value}</option>)}</select></label>
         <label>Từ ngày<input type="date" value={from} max={to || undefined} onChange={event => filter('from',event.target.value)}/></label>
         <label>Đến ngày<input type="date" value={to} min={from || undefined} onChange={event => filter('to',event.target.value)}/></label>
         <CaseQueueFilters reasonCode={reasonCode} storeId={storeId} assigneeId={assigneeId} due={due} onFilter={filter}/>

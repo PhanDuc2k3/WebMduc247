@@ -165,7 +165,7 @@ test('RBAC PostgreSQL/HTTP: live permissions, query scopes and independent appro
       const f=await fixture(maker),approval=await approvals.create(maker,proposal(f));await approvals.review(reviewer,approval.id,review);
       await returnAdmin.decide(maker,f.id,decision(approval.id));
       await pool.query("UPDATE order_service.return_requests SET status='REFUND_PENDING',version=version+2 WHERE id=$1",[f.id]);
-      await pool.query("UPDATE order_service.orders SET payment_method='MOMO',payment_status='PAID' WHERE id=$1",[f.orderId]);
+      await pool.query("UPDATE order_service.orders SET payment_method='VNPAY',payment_status='PAID' WHERE id=$1",[f.orderId]);
       await pool.query("INSERT INTO order_service.return_inspections(request_id,actor_type,condition,note) VALUES($1,'ADMIN','ACCEPTED','Verified test receipt')",[f.id]);
       await returns.refundContext(f.id);
       await pool.query("DELETE FROM admin_role_assignments WHERE user_id=$1 AND role='finance'",[reviewer.id]);

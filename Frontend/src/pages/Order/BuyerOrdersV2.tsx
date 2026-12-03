@@ -59,7 +59,7 @@ function OrderCard({ group, detail, previewLoading }: { group: OrderGroupV2; det
       <div className="buyer-orders-card__summary">
         <p className="buyer-orders-card__summary-label">Trạng thái đơn hàng</p>
         {isSingleStore ? <><strong className="buyer-orders-card__summary-status">{orderStatusName(group.orders[0].status)}</strong><div className="buyer-orders-card__progress" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} aria-label="Tiến trình đơn hàng"><span style={{ width: `${progress}%` }} /></div></> : <div className="buyer-orders-card__shop-statuses">{group.orders.map(order => <span key={order.id}>{order.store.name || "Cửa hàng"}: {orderStatusName(order.status)}</span>)}</div>}
-        <p className="buyer-orders-card__payment">{group.paymentMethod === "COD" ? "Thanh toán khi nhận hàng" : group.paymentMethod === "MOMO" ? "MoMo" : "VietQR"} · {paymentStatusName(group.paymentStatus)}</p>
+        <p className="buyer-orders-card__payment">{group.paymentMethod === "COD" ? "Thanh toán khi nhận hàng" : group.paymentMethod === "VNPAY" ? "VNPay" : "VietQR"} · {paymentStatusName(group.paymentStatus)}</p>
         <div className="buyer-orders-card__total"><span>{group.cancelledTotalMinor > 0 ? "Tổng còn hiệu lực" : "Tổng cộng"}</span><strong>{vnd(group.currentTotalMinor)}</strong></div>
         {group.cancelledTotalMinor > 0 && <p className="buyer-orders-card__cancelled-amount">Đã hủy: {vnd(group.cancelledTotalMinor)}</p>}
         <Link className="buyer-orders-card__open" to={destination}>Xem chi tiết đơn hàng <ArrowRight size={16} /></Link>

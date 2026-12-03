@@ -6,7 +6,8 @@ const customerLinks = [
     ["Trung tâm trợ giúp", "/support"],
     ["Theo dõi đơn hàng", "/profile"],
     ["Voucher của bạn", "/voucher"],
-    ["Ví MDUC247", "/wallet"],
+    ["Ví của tôi", "/wallet"],
+    ["Thanh toán & hoàn tiền", "/payments/history"],
 ];
 const aboutLinks = [
     ["Cửa hàng", "/store"],

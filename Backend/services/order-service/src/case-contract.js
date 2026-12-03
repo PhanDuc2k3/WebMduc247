@@ -81,7 +81,7 @@ export function caseFilters(query={},user={}) {
   let assigneeId=query.assigneeId||'';
   if(assigneeId==='me')assigneeId=adminId(user.id);
   if(assigneeId&&assigneeId!=='unassigned')adminId(assigneeId);
-  if(query.paymentMethod&&!['COD','MOMO','VIETQR'].includes(query.paymentMethod)||
+  if(query.paymentMethod&&!['COD','VNPAY','VIETQR'].includes(query.paymentMethod)||
     query.reasonCode&&!['DAMAGED','WRONG_ITEM','NOT_AS_DESCRIBED','PAYMENT','SERVICE','OTHER'].includes(query.reasonCode)||
     query.due&&!['overdue','upcoming'].includes(query.due))throw caseError(400,'INVALID_ADMIN_FILTER','Bộ lọc không hợp lệ.');
     return {...options,kind,assigneeId,userId:query.userId||null,storeId:query.storeId||null,paymentMethod:query.paymentMethod||'',reasonCode:query.reasonCode||'',due:query.due||'',

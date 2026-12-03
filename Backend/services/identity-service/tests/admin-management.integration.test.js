@@ -228,8 +228,8 @@ test('PostgreSQL admin management preserves permissions, moderation holds, audit
         await pool.query("UPDATE order_service.orders SET status='SHIPPING' WHERE id=$1",[orderId]);
         await assert.rejects(obligations.cancel(actor,orderId,input,'Bearer test'),{code:'INVALID_TRANSITION'});
         await pool.query("UPDATE order_service.orders SET status='PLACED' WHERE id=$1",[orderId]);
-        await pool.query("UPDATE order_service.orders SET payment_method='MOMO',payment_status='PAID' WHERE id=$1",[orderId]);
-        await pool.query("UPDATE order_service.order_groups SET payment_method='MOMO',payment_status='PAID' WHERE id=$1",[groupId]);
+        await pool.query("UPDATE order_service.orders SET payment_method='VNPAY',payment_status='PAID' WHERE id=$1",[orderId]);
+        await pool.query("UPDATE order_service.order_groups SET payment_method='VNPAY',payment_status='PAID' WHERE id=$1",[groupId]);
         const brokenOrder={...order,transaction:fn=>repo.transaction(db=>fn({query:(sql,args)=>{
           if(sql.includes('INSERT INTO order_service.order_status_history'))throw Error('Cancellation audit unavailable');return db.query(sql,args);
         }}))};

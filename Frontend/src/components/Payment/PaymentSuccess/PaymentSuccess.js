@@ -31,16 +31,16 @@ const PaymentSuccess = () => {
                         return;
                     }
                     const depositInfo = JSON.parse(walletDeposit);
-                    const resultCode = searchParams.get("resultCode"); // MoMo resultCode
-                    // Xử lý MoMo callback cho nạp tiền
-                    if (resultCode === "0" || depositInfo.method === "momo") {
+                    const resultCode = searchParams.get("resultCode"); // VNPay resultCode
+                    // Xử lý VNPay callback cho nạp tiền
+                    if (resultCode === "0" || depositInfo.method === "vnpay") {
                         // Nạp tiền vào ví
                         await walletApi.deposit({
                             amount: depositInfo.amount,
                             method: depositInfo.method,
                             orderCode: depositInfo.orderCode,
                             paymentId: searchParams.get("transId") || "",
-                            description: `Nạp tiền vào ví qua ${depositInfo.method === 'momo' ? 'MoMo' : 'VietQR'}`,
+                            description: `Nạp tiền vào ví qua ${depositInfo.method === 'vnpay' ? 'VNPay' : 'VietQR'}`,
                         });
                         localStorage.removeItem('walletDeposit');
                         localStorage.removeItem('vietqrData');
@@ -69,7 +69,7 @@ const PaymentSuccess = () => {
             handleWalletDeposit();
             return;
         }
-        const resultCode = searchParams.get("resultCode"); // MoMo
+        const resultCode = searchParams.get("resultCode"); // VNPay
         // Xử lý VietQR - người dùng tự đánh dấu đã thanh toán hoặc polling
         if (paymentMethod === "vietqr") {
             // Với VietQR, polling để check trạng thái thanh toán
@@ -100,7 +100,7 @@ const PaymentSuccess = () => {
                 clearTimeout(timeoutId);
             };
         }
-        // Xử lý MoMo callback (resultCode = "0" nghĩa là thành công)
+        // Xử lý VNPay callback (resultCode = "0" nghĩa là thành công)
         if (resultCode === "0") {
             const markPaid = async () => {
                 try {
@@ -112,10 +112,10 @@ const PaymentSuccess = () => {
                             // Nạp tiền vào ví
                             await walletApi.deposit({
                                 amount: depositInfo.amount,
-                                method: depositInfo.method || 'momo',
+                                method: depositInfo.method || 'vnpay',
                                 orderCode: depositInfo.orderCode,
                                 paymentId: searchParams.get("transId") || "",
-                                description: `Nạp tiền vào ví qua ${depositInfo.method === 'momo' ? 'MoMo' : 'VietQR'}`,
+                                description: `Nạp tiền vào ví qua ${depositInfo.method === 'vnpay' ? 'VNPay' : 'VietQR'}`,
                             });
                             localStorage.removeItem('walletDeposit');
                             localStorage.removeItem('vietqrData');

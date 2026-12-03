@@ -30,10 +30,6 @@ const mockNotifications = [
     { _id: "notification-1", userId: mockUser._id, type: "voucher", title: "Voucher mới dành cho bạn", message: "WELCOME50 đã sẵn sàng trong kho voucher.", isRead: false, link: "/voucher", createdAt: iso },
     { _id: "notification-2", userId: mockUser._id, type: "news", title: "Flash Sale đang diễn ra", message: "Khám phá những sản phẩm đang giảm giá hôm nay.", isRead: true, link: "/flash-sale", createdAt: new Date(now.getTime() - day).toISOString() },
 ];
-const mockTransactions = [
-    { _id: "tx-1", type: "deposit", amount: 1000000, method: "vietqr", description: "Nạp tiền vào ví", status: "completed", createdAt: iso },
-    { _id: "tx-2", type: "payment", amount: 389000, method: "wallet", orderCode: "ORD-MOCK-001", description: "Thanh toán đơn hàng", status: "completed", createdAt: new Date(now.getTime() - day).toISOString() },
-];
 const mockAddresses = [{ _id: "address-1", user: mockUser._id, fullName: mockUser.fullName, phone: mockUser.phone, street: "29 Liễu Giai", city: "Hà Nội", country: "Vietnam", isDefault: true, createdAt: iso }];
 const mockBanners = [{ _id: "banner-1", title: "MDUC247 Shopping Festival", imageUrl: "https://images.pexels.com/photos/5624999/pexels-photo-5624999.jpeg?auto=compress&cs=tinysrgb&w=1400", type: "main", order: 1 }];
 const MOCK_CART_KEY = "mduc247_mock_cart";
@@ -240,12 +236,8 @@ export const mockAdapter = async (config) => {
         return response(config, mockAddresses[0]);
     if (path.startsWith("/api/address"))
         return response(config, { ...mockAddresses[0], ...body, message: "Địa chỉ mock đã cập nhật" });
-    if (path === "/api/wallet")
-        return response(config, { wallet: { _id: "wallet-1", userId: mockUser._id, balance: 1611000, transactionCount: mockTransactions.length } });
-    if (path === "/api/wallet/transactions")
-        return response(config, { transactions: mockTransactions, total: mockTransactions.length, page: 1, totalPages: 1 });
     if (path.startsWith("/api/wallet"))
-        return response(config, { message: "Thao tác ví mock thành công", wallet: { balance: 1611000, transaction: mockTransactions[0] }, order: { orderCode: "ORD-MOCK-001", paymentStatus: "paid" } });
+        throw new Error("WALLET_UNAVAILABLE");
     if (path === "/api/notifications/unread-count")
         return response(config, { count: mockNotifications.filter((item) => !item.isRead).length });
     if (path === "/api/notifications" && method === "get")

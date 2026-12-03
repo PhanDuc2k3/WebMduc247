@@ -65,6 +65,7 @@ const DropdownUser: React.FC<Props> = ({ online, lastSeen, handleLogout, handleL
         className="flex items-center w-full px-3 py-2 rounded-md hover:bg-gray-100">
         <Package className="mr-2" size={18} /> Đơn hàng của tôi
       </button>
+      <button onClick={() => { setShowDropdown(false); navigate("/wallet"); }} className="flex items-center w-full px-3 py-2 rounded-md hover:bg-gray-100"><Package className="mr-2" size={18} /> Ví của tôi</button>
       {/* Chỉ hiển thị "Cửa hàng của tôi" nếu user là seller hoặc admin */}
       {(userRole === "seller" || userRole === "admin") && (
         <button

@@ -7,7 +7,7 @@ test('RET-04 payment refuses a return refund before Order confirms receipt',asyn
   const shop='22222222-2222-4222-8222-222222222222';
   const group='33333333-3333-4333-8333-333333333333';
   const payment=new PaymentService({}, {orderUrl:'http://localhost:5103',orderToken:'test',
-    momo:{},vietqr:{}});
+    vnpay:{},vietqr:{}});
   payment.remote=async()=>({id,shopOrderId:shop,groupId:group,status:'APPROVED',amountMinor:100});
   await assert.rejects(payment.refund({returnRequestId:id,shopOrderId:shop,groupId:group,
     amountMinor:100,reason:'Return '+id,idempotencyKey:'return:'+id+':0'}),

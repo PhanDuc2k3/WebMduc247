@@ -5,6 +5,8 @@ import { pathToFileURL } from 'node:url';
 import { timingSafeEqual } from 'node:crypto';
 import { OrderError, OrderService } from './service.js';
 import { OrderLifecycle } from './lifecycle.service.js';
+import { SellerSettlementContext } from './seller-settlement.service.js';
+import {WalletClaimService} from './wallet-claim.service.js';
 import { ReturnService, configuredReturnScanner } from './return.service.js';
 import { OrderAdminService } from './platform-admin.service.js';
 import { AdminOrderObligations } from './admin-order-obligations.service.js';
@@ -120,6 +122,15 @@ export function createHandler(orderService = service, orderLifecycle = lifecycle
         const expected=Buffer.from(paymentToken);
         if (!expected.length || actual.length!==expected.length || !timingSafeEqual(actual,expected))
           throw new OrderError(403,'FORBIDDEN','Không có quyền truy cập dữ liệu thanh toán.');
+        if(req.method==='GET'&&path==='/internal/payment/wallet-claims')return send(res,200,await new WalletClaimService(orderService).list());
+        if(req.method==='POST'&&['/internal/payment/wallet-claim','/internal/payment/wallet-release'].includes(path))
+          return send(res,200,await new WalletClaimService(orderService).claim(await body(req),path.endsWith('release')));
+        const sellerStore=/^\/internal\/payment\/seller-stores\/([0-9a-f-]{36})$/i.exec(path);
+        if(req.method==='GET'&&sellerStore)
+          return send(res,200,await new SellerSettlementContext(orderLifecycle).store(sellerStore[1],url.searchParams.get('userId')));
+        const sellerGroup=/^\/internal\/payment\/seller-groups\/([0-9a-f-]{36})$/i.exec(path);
+        if(req.method==='GET'&&sellerGroup)
+          return send(res,200,await new SellerSettlementContext(orderLifecycle).group(sellerGroup[1]));
         if (req.method==='GET' && path==='/internal/payment/refund-candidates')
           return send(res,200,await orderLifecycle.refundCandidates());
         const refundContext=/^\/internal\/payment\/returns\/([0-9a-f-]{36})\/refund-context$/i.exec(path);

@@ -17,7 +17,7 @@ test('NOTI-02 Payment notification delivery uses an independent outbox cursor',a
       payload:{groupId:'22222222-2222-4222-8222-222222222222'},notification_attempts:0}]};
     if(sql.includes('UPDATE payment_service.payment_outbox'))updated=sql;
     return {rows:[]};},release(){}};
-  const service=new PaymentService({connect:async()=>db},{momo:{},vietqr:{}});
+  const service=new PaymentService({connect:async()=>db},{vnpay:{},vietqr:{}});
   try{assert.equal(await service.publishNotificationOutbox(
     'http://127.0.0.1:'+server.address().port,'source-token'),true);
     assert.equal(received.headers['x-payment-notification-token'],'source-token');

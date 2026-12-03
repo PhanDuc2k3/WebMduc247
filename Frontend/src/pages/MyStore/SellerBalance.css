@@ -1,0 +1,19 @@
+.seller-balance-page{max-width:1200px;margin:auto;padding:28px 20px 64px;color:#172b49}
+.seller-balance-page>header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:20px 0}
+.seller-balance-page h1{font-size:28px;font-weight:800}.seller-balance-page h2{font-weight:700;font-size:18px}
+.seller-balance-page p{margin:8px 0;line-height:1.6}.seller-balance-page a{color:#3159ca}
+.seller-balance-page button{padding:10px 16px;border:1px solid #dce3ee;border-radius:10px;background:white;font-weight:700;cursor:pointer}
+.seller-balance-page button:disabled{opacity:.5;cursor:not-allowed}.seller-balance-page button[type=submit]{background:#476de4;color:white}
+.seller-balance-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:24px}
+.seller-balance-cards article,.seller-balance-section{border:1px solid #e1e7f0;background:white;border-radius:16px;padding:22px}
+.seller-balance-cards h2{color:#697b94;font-size:14px}.seller-balance-cards strong{display:block;font-size:24px;margin-top:12px;overflow-wrap:anywhere}
+.seller-balance-section{margin-top:22px}.seller-balance-policy{color:#697b94;font-size:14px}
+.seller-balance-section form{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px}
+.seller-balance-section label{font-size:14px;font-weight:600}.seller-balance-section input{display:block;width:100%;margin-top:7px;padding:12px;border:1px solid #ced8e7;border-radius:9px;box-sizing:border-box}
+.seller-balance-section form p{grid-column:1/-1;color:#697b94;font-size:14px}.seller-balance-section form button{justify-self:start}
+.seller-balance-error,.seller-balance-notice{padding:16px;margin:16px 0;border-radius:12px;background:#fff1ed;color:#a12c24}.seller-balance-notice{background:#e8f7ee;color:#1c653e}
+.seller-balance-error button{margin-left:12px}.seller-balance-row{display:flex;justify-content:space-between;align-items:center;gap:18px;padding:20px 0;border-bottom:1px solid #e8edf5}
+.seller-balance-row>div{min-width:0;overflow-wrap:anywhere}.seller-balance-row small{color:#697b94}.seller-balance-row>strong{white-space:nowrap}
+.seller-balance-section nav{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin-top:18px}
+@media(max-width:800px){.seller-balance-cards{grid-template-columns:1fr 1fr}}
+@media(max-width:480px){.seller-balance-page{padding:20px 14px 44px}.seller-balance-page h1{font-size:24px}.seller-balance-cards{grid-template-columns:1fr}.seller-balance-section form{grid-template-columns:1fr}.seller-balance-section{padding:16px}.seller-balance-row{flex-wrap:wrap}.seller-balance-section nav{justify-content:center}}

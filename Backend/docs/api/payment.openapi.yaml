@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: MDUC247 Payment Service
   version: 2.0.0
-  description: COD is always available. MoMo and VietQR Payment Kit appear only when provider credentials and verified callbacks are configured. Wallet is not implemented.
+  description: COD is always available. VNPay and VietQR Payment Kit appear only when provider credentials and verified callbacks are configured. Buyer wallets use a PostgreSQL journal; bank transfers require a verified adapter.
 servers:
   - url: http://localhost:5104/api/v2
 security:
@@ -24,7 +24,7 @@ paths:
                     items:
                       type: object
                       properties:
-                        code: { type: string, enum: [COD, MOMO, VIETQR] }
+                        code: { type: string, enum: [COD, VNPAY, VIETQR, WALLET] }
                         name: { type: string }
                         available: { type: boolean }
   /payments/intents:
@@ -40,7 +40,7 @@ paths:
               required: [orderGroupId, method, idempotencyKey]
               properties:
                 orderGroupId: { type: string, format: uuid }
-                method: { type: string, enum: [MOMO, VIETQR] }
+                method: { type: string, enum: [VNPAY, VIETQR] }
                 idempotencyKey: { type: string, minLength: 8, maxLength: 120 }
       responses:
         '201':
@@ -82,16 +82,16 @@ paths:
                 type: object
                 properties:
                   orderGroupId: { type: string, format: uuid }
-                  paymentMethod: { type: string, enum: [COD, MOMO, VIETQR] }
+                  paymentMethod: { type: string, enum: [COD, VNPAY, VIETQR, WALLET] }
                   orderPaymentStatus: { type: string }
                   intents: { type: array, items: { $ref: '#/components/schemas/Intent' } }
                   refunds: { type: array, items: { $ref: '#/components/schemas/Refund' } }
-  /payments/webhooks/momo:
-    post:
+  /payments/webhooks/vnpay:
+    get:
       security: []
-      summary: MoMo captureWallet IPN with HMAC-SHA256 signature, order/ref and amount verification
+      summary: VNPay GET IPN with HMAC-SHA512 signature, transaction status and amount verification
       responses:
-        '200': { description: Authenticated and deduplicated provider result }
+        '200': { description: 'VNPay acknowledgement with RspCode 00, 02, 97, 01, 04 or 99' }
         '403': { description: Invalid signature }
         '409': { description: Amount, request ID or provider order mismatch }
   /payments/webhooks/bank:
@@ -175,7 +175,7 @@ components:
       properties:
         id: { type: string, format: uuid }
         orderGroupId: { type: string, format: uuid }
-        method: { type: string, enum: [COD, MOMO, VIETQR] }
+        method: { type: string, enum: [COD, VNPAY, VIETQR, WALLET] }
         provider: { type: string }
         amountMinor: { type: integer, description: Server-sourced integer VND }
         currency: { type: string, enum: [VND] }

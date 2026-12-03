@@ -89,7 +89,7 @@ const Terms: React.FC = () => {
               <h3 className="text-xl font-semibold text-gray-800 mt-4">5.2. Đặt hàng và thanh toán</h3>
               <ul className="list-disc list-inside text-gray-700 space-y-2 ml-4">
                 <li>Khi đặt hàng, bạn đồng ý mua sản phẩm với giá và điều kiện được niêm yết</li>
-                <li>Thanh toán có thể được thực hiện qua nhiều phương thức: COD, MOMO, VIETQR, hoặc Ví điện tử</li>
+                <li>Thanh toán có thể được thực hiện qua nhiều phương thức: COD, VNPAY, VIETQR, hoặc Ví điện tử</li>
                 <li>Chúng tôi có quyền từ chối hoặc hủy đơn hàng trong trường hợp có dấu hiệu gian lận</li>
               </ul>
 

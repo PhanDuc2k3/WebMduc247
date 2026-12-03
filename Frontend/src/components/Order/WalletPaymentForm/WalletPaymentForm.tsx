@@ -11,7 +11,7 @@ interface WalletPaymentFormProps {
   orderCode: string;
   total: number;
   onPaymentSuccess: () => void;
-  onChangePaymentMethod: (method: "momo" | "vietqr" | "cod") => void;
+  onChangePaymentMethod: (method: "vnpay" | "vietqr" | "cod") => void;
 }
 
 export default function WalletPaymentForm({
@@ -114,15 +114,15 @@ export default function WalletPaymentForm({
     }
   };
 
-  // Handler chuyển sang thanh toán online (MoMo)
-  const handleSwitchToMoMo = async () => {
+  // Handler chuyển sang thanh toán online (VNPay)
+  const handleSwitchToVNPay = async () => {
     try {
       setIsProcessing(true);
       // Cập nhật phương thức thanh toán
-      await orderApi.updatePaymentMethod(orderId, "MOMO");
+      await orderApi.updatePaymentMethod(orderId, "VNPAY");
 
-      // Tạo payment MoMo
-      const payRes = await paymentApi.createMoMoPayment({
+      // Tạo payment VNPay
+      const payRes = await paymentApi.createVNPayPayment({
         amount: total,
         orderInfo: `Thanh toán đơn hàng #${orderCode}`,
         orderCode,
@@ -132,12 +132,12 @@ export default function WalletPaymentForm({
       if (payData.payUrl) {
         window.location.href = payData.payUrl;
       } else {
-        throw new Error(payData.message || "Không lấy được payUrl từ MoMo");
+        throw new Error(payData.message || "Không lấy được payUrl từ VNPay");
       }
     } catch (err: any) {
-      console.error("Lỗi chuyển sang MoMo:", err);
+      console.error("Lỗi chuyển sang VNPay:", err);
       toast.error(
-        err?.response?.data?.message || "Không thể chuyển sang thanh toán MoMo. Vui lòng thử lại.",
+        err?.response?.data?.message || "Không thể chuyển sang thanh toán VNPay. Vui lòng thử lại.",
         { containerId: "general-toast" }
       );
       setIsProcessing(false);
@@ -292,12 +292,12 @@ export default function WalletPaymentForm({
           </p>
 
           <button
-            onClick={handleSwitchToMoMo}
+            onClick={handleSwitchToVNPay}
             disabled={isProcessing}
             className="w-full py-2.5 px-4 bg-gradient-to-r from-pink-500 to-rose-500 text-white font-semibold rounded-lg transition-all duration-300 hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
           >
             <CreditCard className="w-4 h-4" />
-            Thanh toán bằng MoMo
+            Thanh toán bằng VNPay
           </button>
 
           <button

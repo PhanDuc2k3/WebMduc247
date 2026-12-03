@@ -25,8 +25,8 @@ test('payment/refund console PostgreSQL, safe retries, audit rollback and HTTP g
   payment.group=async()=>({orders:[{id:shopId,status:'CANCELLED',paymentStatus:'PAID',amountMinor:100000}]});
   const admin=new PaymentAdminOperations(payment),cmd=version=>({version,reason:'Review pending provider result safely',requestId:randomUUID()});
   try{
-    await client.query(`INSERT INTO payment_service.payment_intents(id,order_group_id,buyer_id,method,provider,amount_minor,status,checkout_url,provider_order_ref) VALUES($1,$2,$3,'MOMO','MOMO',100000,'PENDING',$4,$5)`,[intentId,groupId,randomUUID(),secret,'ORDER-'+intentId]);
-    await client.query(`INSERT INTO payment_service.refunds(id,shop_order_id,payment_intent_id,provider,provider_refund_ref,amount_minor,status,reason,idempotency_key,request_hash) VALUES($1,$2,$3,'MOMO',$4,10000,'PENDING','Return policy',$5,'hash')`,[refundId,shopId,intentId,'RF-'+refundId,'return:'+randomUUID()+':1']);
+    await client.query(`INSERT INTO payment_service.payment_intents(id,order_group_id,buyer_id,method,provider,amount_minor,status,checkout_url,provider_order_ref) VALUES($1,$2,$3,'VNPAY','VNPAY',100000,'PENDING',$4,$5)`,[intentId,groupId,randomUUID(),secret,'ORDER-'+intentId]);
+    await client.query(`INSERT INTO payment_service.refunds(id,shop_order_id,payment_intent_id,provider,provider_refund_ref,amount_minor,status,reason,idempotency_key,request_hash) VALUES($1,$2,$3,'VNPAY',$4,10000,'PENDING','Return policy',$5,'hash')`,[refundId,shopId,intentId,'RF-'+refundId,'return:'+randomUUID()+':1']);
     await t.test('lists all statuses, searches group/provider, masks data and keeps amounts in whole VND',async()=>{
       const page=await admin.list(finance,'payments',{q:groupId,status:'PENDING'});assert.equal(page.total,1);assert.equal(page.items[0].amountMinor,100000);
       const detail=await admin.detail(finance,'refunds',refundId);assert.equal(detail.record.shopOrderId,shopId);assert.equal(detail.amounts.reserved,10000);assert.equal(detail.orderSource.orders[0].paymentStatus,'PAID');
@@ -44,7 +44,7 @@ test('payment/refund console PostgreSQL, safe retries, audit rollback and HTTP g
       assert.equal((await client.query('SELECT count(*)::int n FROM payment_service.admin_operations WHERE actor_id=$1',[finance.id])).rows[0].n,2);
     });
     await t.test('verified money with unpaid Order is flagged; Order outage stays unavailable without changing payment',async()=>{
-      await client.query("INSERT INTO payment_service.payment_transactions(intent_id,provider,provider_txn_id,amount_minor,status,source,payload_digest) VALUES($1,'MOMO',$2,100000,'SUCCEEDED','webhook','digest')",[intentId,'TX-'+intentId]);
+      await client.query("INSERT INTO payment_service.payment_transactions(intent_id,provider,provider_txn_id,amount_minor,status,source,payload_digest) VALUES($1,'VNPAY',$2,100000,'SUCCEEDED','webhook','digest')",[intentId,'TX-'+intentId]);
       const original=payment.group;payment.group=async()=>({paymentStatus:'UNPAID',orders:[{id:shopId,status:'PENDING_PAYMENT',paymentStatus:'UNPAID',amountMinor:100000}]});
       assert.equal((await admin.detail(finance,'payments',intentId)).orderSource.needsReview,true);
       payment.group=async()=>{throw Error('Order unavailable with a secret marker');};const detail=await admin.detail(finance,'payments',intentId);

@@ -6,6 +6,7 @@ import { catalogApi, type CatalogStore } from "../../api/catalogApi";
 import { chatV2Api } from "../../api/chatV2Api";
 import { orderV2Api, vnd, type OrderGroupV2, type ShopOrderV2 } from "../../api/orderV2Api";
 import { paymentV2Api, type RefundV2 } from "../../api/paymentV2Api";
+import {buyerWalletApi} from '../../api/buyerWalletApi';
 import ReturnPanel from "../../components/ReviewReturn/ReturnPanel";
 import ContentBreadcrumb from "../../components/ui/ContentBreadcrumb";
 import { formatAddress } from "../../utils/formatAddress";
@@ -103,7 +104,7 @@ function ShopOrderDetail({ order, groupId, store, onReload }: {
         return <div className="buyer-order-product" key={item.id}><Link to={`/products/${item.productId}`} className="buyer-order-product__image" aria-label={`Xem ${item.name}`}><img src={item.snapshot.imageUrl || "/visual-placeholder.svg"} alt={item.name} loading="lazy" onError={showImageFallback} /></Link><div className="buyer-order-product__info"><Link to={`/products/${item.productId}`}>{item.name}</Link><span>Số lượng: {item.quantity}{item.snapshot.attributes && Object.keys(item.snapshot.attributes).length ? ` · ${Object.values(item.snapshot.attributes).join(" · ")}` : ""}</span>{["DELIVERED", "COMPLETED"].includes(order.status) && <Link className="buyer-order-product__review" to={`/products/${item.productId}?reviewItem=${item.id}`}>Đánh giá sản phẩm</Link>}</div><div className="buyer-order-product__price"><strong>{vnd(item.lineTotalMinor)}</strong>{original > item.lineTotalMinor && <del>{vnd(original)}</del>}<span>Tổng: {vnd(item.lineTotalMinor)}</span></div></div>;
       })}</div></article>
 
-      <article className="buyer-order-card buyer-order-payment"><header className="buyer-order-card__heading"><div><h2>Thông tin thanh toán</h2><p>Chi tiết thanh toán đơn hàng</p></div></header><div className="buyer-order-payment__body"><div className="buyer-order-payment__row"><span>Tạm tính</span><strong>{vnd(order.subtotalMinor)}</strong></div><div className="buyer-order-payment__row"><span>Phí vận chuyển</span><strong>{vnd(order.shippingMinor)}</strong></div>{order.discountMinor > 0 && <div className="buyer-order-payment__row is-discount"><span>Giảm giá</span><strong>−{vnd(order.discountMinor)}</strong></div>}<div className="buyer-order-payment__total"><span>Tổng cộng</span><strong>{vnd(order.totalMinor)}</strong></div><div className="buyer-order-payment__row"><span>Phương thức</span><strong>{order.paymentMethod === "COD" ? "Thanh toán khi nhận hàng" : order.paymentMethod === "MOMO" ? "MoMo" : "VietQR"}</strong></div><div className={`buyer-order-payment__state${order.paymentStatus === "PAID" ? " is-paid" : ""}`}>{order.paymentStatus === "PAID" ? "Đã thanh toán" : order.paymentMethod === "COD" ? "Chưa thanh toán · Thu tiền khi giao hàng" : "Chờ xác nhận thanh toán"}</div></div></article>
+      <article className="buyer-order-card buyer-order-payment"><header className="buyer-order-card__heading"><div><h2>Thông tin thanh toán</h2><p>Chi tiết thanh toán đơn hàng</p></div></header><div className="buyer-order-payment__body"><div className="buyer-order-payment__row"><span>Tạm tính</span><strong>{vnd(order.subtotalMinor)}</strong></div><div className="buyer-order-payment__row"><span>Phí vận chuyển</span><strong>{vnd(order.shippingMinor)}</strong></div>{order.discountMinor > 0 && <div className="buyer-order-payment__row is-discount"><span>Giảm giá</span><strong>−{vnd(order.discountMinor)}</strong></div>}<div className="buyer-order-payment__total"><span>Tổng cộng</span><strong>{vnd(order.totalMinor)}</strong></div><div className="buyer-order-payment__row"><span>Phương thức</span><strong>{order.paymentMethod === "COD" ? "Thanh toán khi nhận hàng" : order.paymentMethod === "VNPAY" ? "VNPay" : order.paymentMethod === "WALLET" ? "Ví MDUC247" : "VietQR"}</strong></div><div className={`buyer-order-payment__state${order.paymentStatus === "PAID" ? " is-paid" : ""}`}>{order.paymentStatus === "PAID" ? "Đã thanh toán" : order.paymentMethod === "COD" ? "Chưa thanh toán · Thu tiền khi giao hàng" : "Chờ xác nhận thanh toán"}</div></div></article>
       {["DELIVERED", "COMPLETED"].includes(order.status) && <ReturnPanel order={order} />}
     </div>
 
@@ -140,10 +141,20 @@ export function BuyerOrderDetailV2() {
     return () => { active = false; };
   }, [groupId]);
 
+  useEffect(()=>{
+    if(group?.status!=='WALLET_PROCESSING')return;
+    let active=true;
+    const timer=window.setInterval(()=>{orderV2Api.buyerOrder(groupId).then(result=>{if(active)setGroup(result.group);}).catch(()=>{});},3000);
+    return()=>{active=false;window.clearInterval(timer);};
+  },[groupId,group?.status]);
+
   async function payNow() {
     if (!group || group.paymentMethod === "COD") return;
     setBusy(true);
     try {
+      if(group.paymentMethod==='WALLET'){
+        await buyerWalletApi.pay(group.id);await reload();toast.success('Đã ghi nhận thanh toán ví. Trạng thái đơn sẽ được hệ thống cập nhật.',{containerId:'general-toast'});return;
+      }
       const { intent } = await paymentV2Api.create(group.id, group.paymentMethod, `pay:${group.id}`);
       sessionStorage.setItem("pendingPaymentIntentId", intent.id);
       if (!intent.checkoutUrl) throw new Error("Chưa có liên kết thanh toán. Vui lòng thử lại sau.");
@@ -157,8 +168,9 @@ export function BuyerOrderDetailV2() {
   if (error || !group) return <div className="buyer-order-page buyer-order-state"><p>{error || "Không tìm thấy đơn hàng."}</p><Link to="/orders">Xem đơn hàng của tôi</Link></div>;
 
   return <div className="buyer-order-page"><ContentBreadcrumb items={[{ label: "Đơn hàng của tôi", to: "/orders" }, { label: "Chi tiết đơn hàng" }]} />
+    {group.demoMode&&<div className="buyer-order-pay-banner" role="note"><strong>DEMO — đơn hàng thử, không có thanh toán tiền thật.</strong></div>}
     {group.orders.length > 1 && <div className="buyer-order-group-heading"><div><h1>Chi tiết đơn hàng</h1><p>Mã nhóm #{group.id.slice(0, 8).toUpperCase()} · {group.orders.length} cửa hàng · {formatDate(group.createdAt)}</p></div><strong>{vnd(group.currentTotalMinor)}</strong></div>}
-    {group.paymentMethod !== "COD" && group.paymentStatus !== "PAID" && group.status === "PENDING_PAYMENT" && <div className="buyer-order-pay-banner"><div><strong>Đơn hàng đang chờ thanh toán</strong><span>Hoàn tất thanh toán để cửa hàng xử lý đơn.</span></div><button type="button" disabled={busy} onClick={() => void payNow()}>{busy ? "Đang mở..." : "Tiếp tục thanh toán"}</button></div>}
+    {group.paymentMethod !== "COD" && group.paymentStatus !== "PAID" && ['PENDING_PAYMENT','WALLET_PROCESSING'].includes(group.status) && <div className="buyer-order-pay-banner"><div><strong>{group.status==='WALLET_PROCESSING'?'Đang xác nhận thanh toán ví':'Đơn hàng đang chờ thanh toán'}</strong><span>{group.status==='WALLET_PROCESSING'?'Số dư và đơn hàng đang được hệ thống đối chiếu.':'Hoàn tất thanh toán để cửa hàng xử lý đơn.'}</span></div><button type="button" disabled={busy} onClick={() => void payNow()}>{busy ? "Đang xử lý..." : group.paymentMethod==='WALLET'?'Thanh toán bằng ví':'Tiếp tục thanh toán'}</button></div>}
     {group.orders.map(order => <ShopOrderDetail key={order.id} order={order} groupId={group.id} store={stores.find(store => store.id === order.storeId)} onReload={reload} />)}
     {refunds.length > 0 && <section className="buyer-order-card buyer-order-refunds"><h2>Tiến độ hoàn tiền</h2>{refunds.map(refund => <p key={refund.id}><span>Đơn #{refund.shopOrderId.slice(0, 8)} · {refund.reason}</span><strong>{vnd(refund.amountMinor)} · {refund.status === "SUCCEEDED" ? "Đã hoàn" : refund.status === "FAILED" ? "Thất bại" : "Đang đối soát"}</strong></p>)}</section>}
   </div>;

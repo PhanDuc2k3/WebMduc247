@@ -1,6 +1,7 @@
 const statusName = {
     PENDING_INVENTORY: "Đang xác nhận tồn kho",
     PENDING_PAYMENT: "Chờ thanh toán",
+    WALLET_PROCESSING: "Đang xác nhận thanh toán ví",
     PLACED: "Đã đặt hàng",
     CONFIRMED: "Shop đã xác nhận",
     PREPARING: "Đang chuẩn bị",

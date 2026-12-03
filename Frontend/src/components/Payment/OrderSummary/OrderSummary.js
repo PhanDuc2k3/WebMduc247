@@ -275,27 +275,27 @@ const OrderSummary = ({ shippingFee, paymentMethod, addressId, discount, shippin
             localStorage.setItem("lastOrderId", orderData.order._id);
             localStorage.setItem("lastOrderCode", orderData.order.orderCode);
             // Xử lý thanh toán theo phương thức
-            if (paymentMethod === "momo") {
+            if (paymentMethod === "vnpay") {
                 try {
-                    const payRes = await paymentApi.createMoMoPayment({
+                    const payRes = await paymentApi.createVNPayPayment({
                         amount: orderData.order.total,
                         orderInfo: `Thanh toán đơn hàng #${orderData.order.orderCode}`,
                         orderCode: orderData.order.orderCode,
                     });
                     const payData = payRes.data;
-                    console.log("=== Response MoMo ===", payData);
+                    console.log("=== Response VNPay ===", payData);
                     if (!payData.payUrl) {
-                        throw new Error(payData.message || "Không lấy được payUrl từ MoMo");
+                        throw new Error(payData.message || "Không lấy được payUrl từ VNPay");
                     }
                     // Chỉ xóa checkoutItems khi thanh toán được tạo thành công
                     localStorage.removeItem("checkoutItems");
-                    // Chuyển hướng đến trang thanh toán MoMo
+                    // Chuyển hướng đến trang thanh toán VNPay
                     window.location.href = payData.payUrl;
                     return;
                 }
                 catch (err) {
-                    console.error("=== Lỗi tạo thanh toán MoMo ===", err);
-                    toast.error("Không thể tạo thanh toán MoMo. Vui lòng thử lại sau.", { containerId: "general-toast" });
+                    console.error("=== Lỗi tạo thanh toán VNPay ===", err);
+                    toast.error("Không thể tạo thanh toán VNPay. Vui lòng thử lại sau.", { containerId: "general-toast" });
                     // Không xóa checkoutItems, giữ lại để người dùng có thể thử lại
                     return; // Dừng lại, không điều hướng
                 }

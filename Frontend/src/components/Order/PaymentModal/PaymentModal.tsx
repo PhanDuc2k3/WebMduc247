@@ -27,9 +27,9 @@ export default function PaymentModal({
   onPaymentSuccess,
 }: PaymentModalProps) {
   const navigate = useNavigate();
-  const [selectedMethod, setSelectedMethod] = useState<"wallet" | "momo" | "vietqr" | "cod">(
+  const [selectedMethod, setSelectedMethod] = useState<"wallet" | "vnpay" | "vietqr" | "cod">(
     currentPaymentMethod === "WALLET" ? "wallet" :
-    currentPaymentMethod === "MOMO" ? "momo" :
+    currentPaymentMethod === "VNPAY" ? "vnpay" :
     currentPaymentMethod === "VIETQR" ? "vietqr" : "cod"
   );
   const [paymentCode, setPaymentCode] = useState("");
@@ -44,7 +44,7 @@ export default function PaymentModal({
       setPaymentCode("");
       setCodeSent(false);
       const method = currentPaymentMethod === "WALLET" ? "wallet" :
-        currentPaymentMethod === "MOMO" ? "momo" :
+        currentPaymentMethod === "VNPAY" ? "vnpay" :
         currentPaymentMethod === "VIETQR" ? "vietqr" : "cod";
       setSelectedMethod(method);
       
@@ -164,17 +164,17 @@ export default function PaymentModal({
     }
   };
 
-  // Handler thanh toán bằng MoMo
-  const handleMoMoPayment = async () => {
+  // Handler thanh toán bằng VNPay
+  const handleVNPayPayment = async () => {
     try {
       setIsProcessing(true);
       // Cập nhật payment method
-      if (currentPaymentMethod !== "MOMO") {
-        await orderApi.updatePaymentMethod(orderId, "MOMO");
+      if (currentPaymentMethod !== "VNPAY") {
+        await orderApi.updatePaymentMethod(orderId, "VNPAY");
       }
 
-      // Tạo payment MoMo
-      const payRes = await paymentApi.createMoMoPayment({
+      // Tạo payment VNPay
+      const payRes = await paymentApi.createVNPayPayment({
         amount: total,
         orderInfo: `Thanh toán đơn hàng #${orderCode}`,
         orderCode,
@@ -184,12 +184,12 @@ export default function PaymentModal({
       if (payData.payUrl) {
         window.location.href = payData.payUrl;
       } else {
-        throw new Error(payData.message || "Không lấy được payUrl từ MoMo");
+        throw new Error(payData.message || "Không lấy được payUrl từ VNPay");
       }
     } catch (err: any) {
-      console.error("Lỗi thanh toán MoMo:", err);
+      console.error("Lỗi thanh toán VNPay:", err);
       toast.error(
-        err?.response?.data?.message || "Không thể thanh toán bằng MoMo. Vui lòng thử lại.",
+        err?.response?.data?.message || "Không thể thanh toán bằng VNPay. Vui lòng thử lại.",
         { containerId: "general-toast" }
       );
       setIsProcessing(false);
@@ -326,17 +326,17 @@ export default function PaymentModal({
                 </div>
               </button>
               <button
-                onClick={() => setSelectedMethod("momo")}
+                onClick={() => setSelectedMethod("vnpay")}
                 disabled={isProcessing}
                 className={`p-4 border-2 rounded-lg transition-all ${
-                  selectedMethod === "momo"
+                  selectedMethod === "vnpay"
                     ? "border-pink-500 bg-pink-50"
                     : "border-gray-300 hover:border-gray-400"
                 } disabled:opacity-50`}
               >
                 <div className="flex items-center gap-2">
                   <CreditCard className="w-5 h-5" />
-                  <span className="font-semibold">Ví MoMo</span>
+                  <span className="font-semibold">Ví VNPay</span>
                 </div>
               </button>
               <button
@@ -433,17 +433,17 @@ export default function PaymentModal({
             </div>
           )}
 
-          {selectedMethod === "momo" && (
+          {selectedMethod === "vnpay" && (
             <div className="space-y-4 p-4 bg-pink-50 rounded-lg border-2 border-pink-200">
               <div className="flex items-center gap-2 mb-2">
                 <CreditCard className="w-5 h-5 text-pink-600" />
-                <span className="font-semibold text-pink-800">Thanh toán bằng MoMo</span>
+                <span className="font-semibold text-pink-800">Thanh toán bằng VNPay</span>
               </div>
               <p className="text-sm text-gray-700">
-                Bạn sẽ được chuyển đến trang thanh toán MoMo để hoàn tất giao dịch.
+                Bạn sẽ được chuyển đến trang thanh toán VNPay để hoàn tất giao dịch.
               </p>
               <button
-                onClick={handleMoMoPayment}
+                onClick={handleVNPayPayment}
                 disabled={isProcessing}
                 className="w-full py-3 px-4 bg-gradient-to-r from-pink-500 to-rose-500 text-white font-bold rounded-lg transition-all duration-300 shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
@@ -454,7 +454,7 @@ export default function PaymentModal({
                   </>
                 ) : (
                   <>
-                    <span>Thanh toán bằng MoMo</span>
+                    <span>Thanh toán bằng VNPay</span>
                     <ArrowRight className="w-5 h-5" />
                   </>
                 )}

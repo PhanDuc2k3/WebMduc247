@@ -6,6 +6,15 @@
   background: #f4f7fb;
 }
 .wallet-v2-page * { box-sizing: border-box; }
+.wallet-v2-page .wallet-page-title { margin: 0 0 24px; color: #172b49; font-size: 26px; font-weight: 800; }
+.wallet-v2-page .wallet-v2-description { position: relative; color: white; line-height: 1.7; }
+.wallet-v2-page .wallet-orders-link { position: relative; margin-top: auto; color: white; font-weight: 700; }
+.wallet-v2-page .wallet-transactions article > div { min-width: 0; }
+.wallet-v2-page .wallet-transactions small { overflow-wrap: anywhere; }
+.wallet-v2-page .wallet-page-title { margin: 0 0 24px; color: #172b49; font-size: 26px; font-weight: 800; }
+.wallet-v2-page .wallet-v2-description { position: relative; color: white; line-height: 1.7; }
+.wallet-v2-page .wallet-orders-link { position: relative; margin-top: auto; color: white; font-weight: 700; }
+.wallet-v2-page .wallet-transactions small { overflow-wrap: anywhere; }
 .wallet-v2-page .content-breadcrumb { margin-bottom: 23px; }
 .wallet-v2-page .wallet-layout { grid-template-columns: minmax(320px, 28%) minmax(0, 1fr); gap: 22px; }
 .wallet-v2-page .wallet-left { min-width: 0; gap: 22px; }
@@ -55,7 +64,7 @@
 }
 @media (max-width: 700px) {
   .container-wrapper > .wallet-v2-page.wallet-v2-page { padding: 20px var(--shell-gutter) 46px !important; }
-  .wallet-v2-page .wallet-left { display: flex; }
+  .wallet-v2-page .wallet-left { display: flex; align-items: stretch; }
   .wallet-v2-page .wallet-filters { grid-template-columns: 1fr; }
   .wallet-v2-page .wallet-offers > div, .wallet-v2-page .wallet-security > div { grid-template-columns: 1fr; }
 }

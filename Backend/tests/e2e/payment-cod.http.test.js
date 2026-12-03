@@ -90,7 +90,7 @@ test('COD is unpaid until verified collection; duplicate collection records mone
     assert.equal((await pool.query("SELECT count(*)::int AS count FROM payment_service.payment_transactions WHERE intent_id=$1",
       [intentId])).rows[0].count,1);
     const publisher=new PaymentService(pool,{ orderUrl:order,orderToken:process.env.ORDER_PAYMENT_TOKEN,
-      identityUrl:identity,momo:{},vietqr:{} });
+      identityUrl:identity,vnpay:{},vietqr:{} });
     for(let i=0;i<10;i++) await publisher.publishOutbox();
     const group=await call(order,`/api/v2/orders/${groupId}`,'GET',undefined,auth);
     assert.equal(group.body.group.paymentStatus,'PAID');

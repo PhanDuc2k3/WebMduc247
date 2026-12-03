@@ -6,8 +6,7 @@ import { orderV2Api } from "../../api/orderV2Api";
 
 export default function PaymentReturnV2() {
   const location=useLocation();
-  const id=sessionStorage.getItem("pendingPaymentIntentId") ||
-    new URLSearchParams(location.search).get("orderId") || "";
+  const id=new URLSearchParams(location.search).get("vnp_TxnRef") || new URLSearchParams(location.search).get("orderId") || sessionStorage.getItem("pendingPaymentIntentId") || "";
   const [intent,setIntent]=useState<PaymentIntent|null>(null);
   const [orderPaid,setOrderPaid]=useState(false);
   const [error,setError]=useState("");
@@ -42,10 +41,11 @@ export default function PaymentReturnV2() {
     "Thanh toán chưa hoàn tất" : "Đang xác minh thanh toán";
   return <div className="mx-auto max-w-2xl py-16 text-center"><div className="rounded-2xl border border-[#e6ebf5] bg-white p-8">
     <h1 className="text-3xl font-extrabold text-[#172a49]">{title}</h1>
+    {intent?.provider==='VNPAY_DEMO'&&<p className="mt-4 rounded-lg bg-amber-50 p-3 text-amber-900">DEMO — Kết quả mô phỏng, không phát sinh giao dịch hoặc chuyển tiền qua VNPay.</p>}
     {error ? <p className="mt-4 text-red-600">{error}</p> :
       <p className="mt-4 text-[#70819d]">{["REFUNDED","PARTIALLY_REFUNDED"].includes(intent?.status||"") ?
         "Xem chi tiết từng khoản hoàn trong đơn hàng." :
-        orderPaid ? "Nhà cung cấp đã xác nhận và đơn hàng đã được cập nhật." :
+        orderPaid ? intent?.provider==='VNPAY_DEMO'?"Thanh toán demo đã thành công và đơn hàng đã được cập nhật.":"Nhà cung cấp đã xác nhận và đơn hàng đã được cập nhật." :
         intent?.needsReview ? "Hệ thống đang đối soát với nhà cung cấp. Vui lòng chưa thanh toán lại." :
         "Việc trở về trang này không xác nhận đã nhận tiền. Trạng thái sẽ cập nhật khi server nhận kết quả hợp lệ."}</p>}
     {intent && <p className="mt-3 text-sm text-[#70819d]">Trạng thái giao dịch: {intent.status}</p>}

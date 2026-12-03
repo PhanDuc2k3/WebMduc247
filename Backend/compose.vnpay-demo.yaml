@@ -1,0 +1,30 @@
+# Append last. Manual VNPay simulation; no external payment gateway or bank transfers.
+services:
+  order-service:
+    environment:
+      NODE_ENV: development
+      ORDER_DATABASE_URL: postgresql://identity:${POSTGRES_PASSWORD}@identity-db:5432/buyer_wallet_vnpay_demo
+      VNPAY_DEMO_MODE: 'true'
+      BUYER_WALLET_DEMO_MODE: 'false'
+      BUYER_WALLET_VNPAY_SANDBOX_ENABLED: 'false'
+      ORDER_ONLINE_METHODS: VNPAY
+      ORDER_EVENT_WEBHOOK_URL: ''
+      VNPAY_TMN_CODE: ''
+      VNPAY_SECURE_SECRET: ''
+      VIETQR_CLIENT_ID: ''
+      VIETQR_API_KEY: ''
+  payment-service:
+    environment:
+      NODE_ENV: development
+      PAYMENT_DATABASE_URL: postgresql://identity:${POSTGRES_PASSWORD}@identity-db:5432/buyer_wallet_vnpay_demo
+      VNPAY_DEMO_MODE: 'true'
+      BUYER_WALLET_DEMO_MODE: 'false'
+      BUYER_WALLET_VNPAY_SANDBOX_ENABLED: 'false'
+      BUYER_WALLET_TOPUPS_ENABLED: 'false'
+      BUYER_WALLET_WITHDRAWALS_ENABLED: 'false'
+      BUYER_WALLET_WITHDRAWALS_PAUSED: 'true'
+      VNPAY_TMN_CODE: ''
+      VNPAY_SECURE_SECRET: ''
+      VIETQR_CLIENT_ID: ''
+      VIETQR_API_KEY: ''
+      VIETQR_WEBHOOK_TOKEN: ''

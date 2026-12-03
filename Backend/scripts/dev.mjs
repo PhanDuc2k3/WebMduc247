@@ -77,6 +77,7 @@ function ensureProfileDevEnv() {
     ORDER_PAYMENT_TOKEN: randomBytes(32).toString('hex'),
     PAYMENT_INTERNAL_TOKEN: randomBytes(32).toString('hex'),
     PAYMENT_SETTLEMENT_TOKEN: randomBytes(32).toString('hex'),
+    SELLER_PAYOUT_ENCRYPTION_KEY: randomBytes(32).toString('hex'),
     PROMOTION_INTERNAL_TOKEN: randomBytes(32).toString('hex'),
     CHAT_ORDER_TOKEN: randomBytes(32).toString('hex'),
     CHAT_ATTACHMENT_SECRET: randomBytes(32).toString('hex'),

@@ -48,10 +48,10 @@ export class NotificationService {
     const payload=event.payload||event,type=event.type,targets=[];
     const add=(recipientId,key,link,shortId)=>{
       if(!uuid.test(String(recipientId)))throw bad(400,'INVALID_EVENT','Người nhận không hợp lệ.');
-      if(!(link==='/profile'||/^\/(orders|mystore|messages)\//.test(link))||link.includes('//')||
+      if(!(link==='/profile'||link==='/wallet'||/^\/(orders|mystore|messages)\//.test(link))||link.includes('//')||
         !/^[0-9a-f]{8}$/i.test(shortId))throw bad(400,'INVALID_EVENT','Deep link không hợp lệ.');
       if(!targets.some(row=>row.recipientId===recipientId&&row.key===key))
-        targets.push({recipientId,key,link,shortId});
+        targets.push({recipientId,key,link,shortId,...(payload.demo===true?{demo:true}:{})});
     };
     if(source==='identity'){
       if(!['UserRegistered.v1','UserEmailVerified.v1','RefreshReuseDetected.v1'].includes(type))return [];
@@ -91,6 +91,17 @@ export class NotificationService {
         if(!payload.recipientKind||['SELLER','BOTH'].includes(payload.recipientKind))for(const id of await this.members(ctx.storeId))add(id,'seller.case_updated',sellerLink,shortId);
       }
     }else if(source==='payment'){
+      if(type==='BuyerWalletUpdated.v1'){
+        if(!uuid.test(String(payload.buyerId))||!uuid.test(String(payload.referenceId)))throw bad(400,'INVALID_EVENT','Thông báo ví không hợp lệ.');
+        add(payload.buyerId,'buyer.wallet_updated','/wallet',payload.referenceId.slice(0,8));
+      }
+      if(['SellerPayoutRequested.v1','SellerPayoutUpdated.v1','SellerPayoutPaid.v1'].includes(type)){
+        if(!uuid.test(String(payload.storeId))||!uuid.test(String(payload.payoutId)))throw bad(400,'INVALID_EVENT','Thông báo thanh toán shop không hợp lệ.');
+        const data=await this.remote(new URL(`/api/v2/inventory/stores/${payload.storeId}/notification-members`,this.config.catalogUrl),
+          {headers:{'X-Inventory-Token':this.config.catalogToken}});
+        for(const member of data.members||[])if(member.role==='owner')
+          add(member.userId,'seller.payout_updated',`/mystore/${payload.storeId}/balance`,payload.payoutId.slice(0,8));
+      }
       if(type==='PaymentSucceeded.v1'){
         const ctx=await this.orderGroup(payload.groupId);
         add(ctx.buyerId,'buyer.payment_succeeded',`/orders/${ctx.groupId}`,ctx.groupId.slice(0,8));
@@ -142,7 +153,7 @@ export class NotificationService {
           if(pref?.enabled===false)continue;
         }
         const template=await this.template(db,target.key);
-        const title=template.title_template.replaceAll('{shortId}',target.shortId);
+        const title=(target.demo?'DEMO · ':'')+template.title_template.replaceAll('{shortId}',target.shortId);
         const message=template.body_template.replaceAll('{shortId}',target.shortId);
         const row=(await db.query(`INSERT INTO engagement.notifications
           (recipient_user_id,source,event_id,template_key,type,title,body,deep_link)
@@ -155,7 +166,7 @@ export class NotificationService {
           ?(await db.query(`SELECT enabled FROM engagement.notification_preferences
             WHERE user_id=$1 AND channel='EMAIL' AND category=$2`,[target.recipientId,category])).rows[0]?.enabled??category!=='CHAT'
           :true;
-        const status=source==='identity'||emailPref===false?'SKIPPED':this.config.transport?'PENDING':'DISABLED';
+        const status=target.demo||source==='identity'||emailPref===false?'SKIPPED':this.config.transport?'PENDING':'DISABLED';
         await db.query(`INSERT INTO engagement.notification_deliveries(notification_id,channel,status)
           VALUES ($1,'EMAIL',$2) ON CONFLICT DO NOTHING`,[row.id,status]);
       }

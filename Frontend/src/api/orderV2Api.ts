@@ -50,6 +50,7 @@ export type ShopOrderV2 = {
   history?: Array<{ fromStatus?: string; toStatus: string; actorType: string; reason?: string; occurredAt: string }>;
 };
 export type OrderGroupV2 = {
+  demoMode?: boolean;
   id: string; status: string; currency: string; grandTotalMinor: number; currentTotalMinor: number;
   cancelledTotalMinor: number; paymentMethod: PaymentMethod; paymentStatus: string;
   createdAt: string; orders: ShopOrderV2[];

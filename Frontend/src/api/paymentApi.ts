@@ -1,12 +1,12 @@
 import axiosClient from "./axiosClient";
 
-export interface CreateMoMoPaymentData {
+export interface CreateVNPayPaymentData {
   amount: number;
   orderInfo: string;
   orderCode: string;
 }
 
-export interface MoMoPaymentResponse {
+export interface VNPayPaymentResponse {
   payUrl: string;
   resultCode?: number;
   message?: string;
@@ -29,9 +29,9 @@ export interface VietQRPaymentResponse {
 }
 
 const paymentApi = {
-  // Tạo thanh toán MoMo
-  createMoMoPayment: (data: CreateMoMoPaymentData) =>
-    axiosClient.post<MoMoPaymentResponse>("/api/payment/momo", data),
+  // Tạo thanh toán VNPay
+  createVNPayPayment: (data: CreateVNPayPaymentData) =>
+    axiosClient.post<VNPayPaymentResponse>("/api/payment/vnpay", data),
 
   // Tạo thanh toán VietQR
   createVietQRPayment: (data: CreateVietQRPaymentData) =>

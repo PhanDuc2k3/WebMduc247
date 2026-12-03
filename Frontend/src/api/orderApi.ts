@@ -12,7 +12,7 @@ export interface CreateOrderData {
     phone: string;
     address: string;
   };
-  paymentMethod: "cod" | "momo" | "vietqr" | "wallet";
+  paymentMethod: "cod" | "vnpay" | "vietqr" | "wallet";
   shippingFee?: number; // Phí vận chuyển
   voucherCode?: string; // Giữ lại cho tương thích ngược
   productVoucherCode?: string; // Voucher giảm giá sản phẩm
@@ -58,7 +58,7 @@ const orderApi = {
   updateOrder: (orderId: string, data: any) => axiosClient.put(`/api/orders/${orderId}`, data),
 
   // Cập nhật phương thức thanh toán
-  updatePaymentMethod: (orderId: string, paymentMethod: "COD" | "MOMO" | "VIETQR" | "WALLET") =>
+  updatePaymentMethod: (orderId: string, paymentMethod: "COD" | "VNPAY" | "VIETQR" | "WALLET") =>
     axiosClient.put(`/api/orders/${orderId}/payment-method`, { paymentMethod }),
 
   // Buyer xác nhận đã nhận hàng

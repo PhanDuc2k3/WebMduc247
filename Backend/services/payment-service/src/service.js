@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { kafkaEnabled, publishNotification } from '../../../packages/event-bus/index.js';
-import { MomoProvider } from './momo.js';
+import { VnpayProvider } from './vnpay.js';
+import { VnpayDemoProvider } from './vnpay-demo.js';
 import { VietqrProvider } from './vietqr.js';
 
 export class PaymentError extends Error {
@@ -10,9 +11,8 @@ const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const key=value=>typeof value==='string' && /^[\w:-]{8,120}$/.test(value);
 const digest=value=>createHash('sha256').update(typeof value==='string'?value:JSON.stringify(value)).digest('hex');
 const amount=value=>Number.isSafeInteger(value) && value>=0;
-const momoFinalFailures=new Set([98,99,1001,1002,1003,1004,1005,1006,1007,
-  1017,1026,1080,1081,1088,2019,4001,4002,4100]);
-const momoPending=new Set([1000,7000,7002]);
+const vnpayFinalFailures=new Set([1001]);
+const vnpayPending=new Set([1000]);
 const bad=(code,message)=>new PaymentError(400,code,message);
 const unavailable=()=>new PaymentError(503,'DEPENDENCY_UNAVAILABLE','Dịch vụ liên quan tạm thời không khả dụng.');
 const dto=row=>({ id:row.id,orderGroupId:row.order_group_id,method:row.method,provider:row.provider,
@@ -23,7 +23,7 @@ const dto=row=>({ id:row.id,orderGroupId:row.order_group_id,method:row.method,pr
 export class PaymentService {
   constructor(pool,config) {
     this.pool=pool; this.config=config;
-    this.momo=new MomoProvider(config.momo);
+    this.vnpay=config.vnpayDemo?new VnpayDemoProvider(config.frontendOrigin||'http://localhost:5173'):new VnpayProvider(config.vnpay);
     this.vietqr=new VietqrProvider(config.vietqr);
   }
   async transaction(fn) {
@@ -52,8 +52,9 @@ export class PaymentService {
       { headers:{ 'X-Order-Payment-Token':this.config.orderToken } });
   }
   methods() {
-    const list=[{ code:'COD',name:'Thanh toán khi nhận hàng',available:true }];
-    if (this.momo.configured()) list.push({ code:'MOMO',name:'Ví MoMo',available:true });
+    const list=[{ code:'COD',name:'Thanh toán khi nhận hàng',available:true },{code:'WALLET',name:'Ví MDUC247',available:true}];
+    if(this.config.eventNamespace==='vnpay-sandbox:')return {methods:list};
+    if (this.vnpay.configured()) list.push({ code:'VNPAY',name:this.config.vnpayDemo?'VNPay · Demo thanh toán':'Thanh toán qua VNPay',available:true });
     if (this.vietqr.configured()) list.push({ code:'VIETQR',name:'VietQR có xác nhận từ ngân hàng',available:true });
     return { methods:list };
   }
@@ -79,8 +80,9 @@ export class PaymentService {
       intents:rows.map(dto),refunds:refunds.map(row=>this.refundDto(row)) };
   }
   async createIntent(userId,input) {
+    if(this.config.vnpayDemo)await this.assertDemoDatabase();
     if (!uuid.test(String(input?.orderGroupId)) || !key(input.idempotencyKey) ||
-      !['MOMO','VIETQR'].includes(input.method))
+      !['VNPAY','VIETQR'].includes(input.method))
       throw bad('INVALID_PAYMENT','Yêu cầu thanh toán không hợp lệ.');
     const requestHash=digest({ groupId:input.orderGroupId,method:input.method });
     const prior=(await this.pool.query('SELECT * FROM payment_service.payment_intents WHERE buyer_id=$1 AND idempotency_key=$2',
@@ -89,7 +91,7 @@ export class PaymentService {
       if (prior.request_hash!==requestHash) throw new PaymentError(409,'IDEMPOTENCY_CONFLICT','Khóa đã dùng cho yêu cầu khác.');
       if (prior.checkout_url || prior.status!=='INITIATED') return { intent:dto(prior) };
     }
-    const provider=input.method==='MOMO'?this.momo:this.vietqr;
+    const provider=input.method==='VNPAY'?this.vnpay:this.vietqr;
     if (!provider.configured()) throw new PaymentError(409,'METHOD_UNAVAILABLE','Phương thức chưa được cấu hình.');
     const group=await this.group(input.orderGroupId);
     if (group.buyerId!==userId) throw new PaymentError(404,'ORDER_NOT_FOUND','Không tìm thấy nhóm đơn.');
@@ -97,8 +99,8 @@ export class PaymentService {
       group.paymentStatus!=='UNPAID' || group.currency!=='VND' ||
       !amount(group.amountMinor) || group.amountMinor<1000)
       throw new PaymentError(409,'ORDER_NOT_PAYABLE','Nhóm đơn chưa sẵn sàng thanh toán.');
-    if (input.method==='MOMO' && group.amountMinor>50_000_000)
-      throw bad('AMOUNT_OUT_OF_RANGE','Số tiền vượt giới hạn MoMo.');
+    if (input.method==='VNPAY' && group.amountMinor>50_000_000)
+      throw bad('AMOUNT_OUT_OF_RANGE','Số tiền vượt giới hạn VNPay.');
     let intent=await this.transaction(async db=>{
       await db.query('SELECT pg_advisory_xact_lock(hashtext($1),hashtext($2))',[userId,input.idempotencyKey]);
       const existing=(await db.query('SELECT * FROM payment_service.payment_intents WHERE buyer_id=$1 AND idempotency_key=$2',
@@ -116,9 +118,9 @@ export class PaymentService {
       const { rows }=await db.query(`INSERT INTO payment_service.payment_intents
         (id,order_group_id,buyer_id,method,provider,provider_order_ref,provider_request_id,
          provider_order_code,amount_minor,status,expires_at,idempotency_key,request_hash)
-        VALUES ($1,$2,$3,$4,$4,$5,$6,$7,$8,'INITIATED',now()+interval '15 minutes',$9,$10)
+        VALUES ($1,$2,$3,$4,$11,$5,$6,$7,$8,'INITIATED',now()+interval '15 minutes',$9,$10)
         RETURNING *`,[id,group.id,userId,input.method,id,randomUUID(),orderCode,
-          group.amountMinor,input.idempotencyKey,requestHash]);
+          group.amountMinor,input.idempotencyKey,requestHash,this.config.vnpayDemo&&input.method==='VNPAY'?'VNPAY_DEMO':input.method]);
       return rows[0];
     });
     if (intent.checkout_url) return { intent:dto(intent) };
@@ -141,26 +143,44 @@ export class PaymentService {
       [id])).rows;
     return { intent:dto(row),refunds:refunds.map(item=>this.refundDto(item)) };
   }
+  async assertDemoDatabase(){
+    if(!this.config.vnpayDemo)throw new PaymentError(404,'NOT_FOUND','Chế độ demo chưa bật.');
+    const name=(await this.pool.query('SELECT current_database() AS name')).rows[0]?.name;
+    if(!['buyer_wallet_vnpay_demo','buyer_wallet_vnpay_demo_test'].includes(name))throw new PaymentError(503,'DEMO_DATABASE_REQUIRED','Demo cần database riêng.');
+  }
+  async completeDemo(userId,id,input){
+    await this.assertDemoDatabase();
+    if(!['success','cancel'].includes(input?.outcome))throw bad('INVALID_DEMO_RESULT','Chọn thành công hoặc hủy thanh toán.');
+    const {intent}=await this.intent(id,userId);
+    if(intent.provider!=='VNPAY_DEMO')throw new PaymentError(409,'NOT_DEMO_PAYMENT','Giao dịch không thuộc chế độ demo.');
+    const row=(await this.pool.query('SELECT * FROM payment_service.payment_intents WHERE id=$1 AND buyer_id=$2',[id,userId])).rows[0];
+    const payload={orderId:row.provider_order_ref,requestId:row.provider_request_id,amount:Number(row.amount_minor),transId:'DEMO:'+id,resultCode:input.outcome==='success'?0:1001};
+    return this.recordResult('VNPAY_DEMO','demo:'+id,digest(payload),payload,{buyerId:userId,demo:true});
+  }
   async auditWebhook(provider,deliveryId,payloadDigest,signatureValid,outcome) {
     await this.pool.query(`INSERT INTO payment_service.payment_webhook_inbox
       (provider,delivery_id,payload_digest,signature_valid,outcome)
       VALUES ($1,$2,$3,$4,$5) ON CONFLICT(provider,delivery_id) DO NOTHING`,
       [provider,deliveryId,payloadDigest,signatureValid,outcome]);
   }
-  async momoWebhook(payload) {
+  async vnpayWebhook(payload) {
     const hash=digest(payload);
-    if (!this.momo.configured() || !this.momo.verifyIpn(payload)) {
-      await this.auditWebhook('MOMO','invalid:'+hash,hash,false,'REJECTED_SIGNATURE');
-      throw new PaymentError(403,'INVALID_SIGNATURE','Chữ ký MoMo không hợp lệ.');
+    if (!this.vnpay.configured() || !this.vnpay.verifyIpn(payload)) {
+      await this.auditWebhook('VNPAY','invalid:'+hash,hash,false,'REJECTED_SIGNATURE');
+      throw new PaymentError(403,'INVALID_SIGNATURE','Chữ ký VNPay không hợp lệ.');
     }
-    if (payload.partnerCode!==this.config.momo.partnerCode)
-      { await this.auditWebhook('MOMO','rejected:'+hash,hash,true,'REJECTED_PROVIDER');
+    if (payload.vnp_TmnCode!==this.config.vnpay.tmnCode)
+      { await this.auditWebhook('VNPAY','rejected:'+hash,hash,true,'REJECTED_PROVIDER');
         throw new PaymentError(409,'PROVIDER_MISMATCH','Đối tác thanh toán không khớp.'); }
+    payload=this.vnpay.normalize(payload);
+    const matched=(await this.pool.query("SELECT provider_request_id FROM payment_service.payment_intents WHERE provider='VNPAY' AND provider_order_ref=$1",[payload.orderId])).rows[0];
+    if(!matched)throw new PaymentError(404,'PAYMENT_NOT_FOUND','Không tìm thấy giao dịch.');
+    payload.requestId=matched.provider_request_id;
     const deliveryId=`${payload.orderId}:${payload.transId}:${payload.resultCode}`;
-    try { return await this.recordResult('MOMO',deliveryId,hash,payload); }
+    try { return await this.recordResult('VNPAY',deliveryId,hash,payload); }
     catch (error) {
       if (error.code==='PAYMENT_MISMATCH' || error.code==='TRANSACTION_CONFLICT')
-        await this.auditWebhook('MOMO','rejected:'+hash,hash,true,'REJECTED_MISMATCH');
+        await this.auditWebhook('VNPAY','rejected:'+hash,hash,true,'REJECTED_MISMATCH');
       throw error;
     }
   }
@@ -187,13 +207,18 @@ export class PaymentService {
     }
     return { results };
   }
-  async recordResult(provider,deliveryId,payloadDigest,payload) {
+  async recordResult(provider,deliveryId,payloadDigest,payload,options={}) {
     return this.transaction(async db=>{
       const row=(await db.query('SELECT * FROM payment_service.payment_intents WHERE provider=$1 AND provider_order_ref=$2 FOR UPDATE',
         [provider,payload.orderId])).rows[0];
       if (!row || row.method==='COD' || payload.requestId!==row.provider_request_id ||
         Number(payload.amount)!==Number(row.amount_minor))
         throw new PaymentError(409,'PAYMENT_MISMATCH','Giao dịch không khớp đơn, số tiền hoặc request.');
+      if(options.demo){
+        if(!this.config.vnpayDemo||row.provider!=='VNPAY_DEMO'||row.buyer_id!==options.buyerId)throw new PaymentError(404,'INTENT_NOT_FOUND','Không tìm thấy giao dịch demo.');
+        if(!['INITIATED','PENDING'].includes(row.status))return {intent:dto(row),idempotent:true};
+        if(new Date(row.expires_at).getTime()<=Date.now())throw new PaymentError(409,'DEMO_EXPIRED','Yêu cầu demo đã hết hạn.');
+      }
       const existing=(await db.query('SELECT * FROM payment_service.payment_webhook_inbox WHERE provider=$1 AND delivery_id=$2',
         [provider,deliveryId])).rows[0];
       if (existing) {
@@ -203,8 +228,8 @@ export class PaymentService {
       const code=Number(payload.resultCode);
       if (![0,1000,7000,7002,9000].includes(code) && (!Number.isInteger(code) || code<0))
         throw bad('INVALID_RESULT_CODE','Kết quả thanh toán không hợp lệ.');
-      const pending=provider==='MOMO' ? ![0,9000].includes(code) && !momoFinalFailures.has(code) : false;
-      const success=code===0 || code===9000;
+      const pending=provider==='VNPAY' ? code!==0 && !vnpayFinalFailures.has(code) : false;
+      const success=code===0;
       const late=success && ['FAILED','EXPIRED'].includes(row.status);
       if (success) {
         if (payload.transId===undefined || payload.transId===null || !String(payload.transId).trim())
@@ -213,7 +238,7 @@ export class PaymentService {
           (intent_id,provider,provider_txn_id,amount_minor,status,source,payload_digest)
           VALUES ($1,$2,$3,$4,'SUCCEEDED',$5,$6)
           ON CONFLICT(provider,provider_txn_id) DO NOTHING`,
-          [row.id,provider,String(payload.transId),row.amount_minor,'provider',payloadDigest]);
+          [row.id,provider,String(payload.transId),row.amount_minor,options.demo?'demo':'provider',payloadDigest]);
         const recorded=(await db.query('SELECT intent_id FROM payment_service.payment_transactions WHERE provider=$1 AND provider_txn_id=$2',
           [provider,String(payload.transId)])).rows[0];
         if (recorded?.intent_id!==row.id)
@@ -299,6 +324,7 @@ export class PaymentService {
       !key(input.idempotencyKey) || !amount(input.amountMinor) || input.amountMinor===0 ||
       typeof input.reason!=='string' || input.reason.trim().length<3 || input.reason.length>200)
       throw bad('INVALID_REFUND','Yêu cầu hoàn tiền không hợp lệ.');
+    let sellerShippingRefundMinor=0;
     if(input.returnRequestId){
       if(!uuid.test(String(input.returnRequestId))) throw bad('INVALID_RETURN','Yêu cầu trả hàng không hợp lệ.');
       const context=await this.remote(new URL(`/api/v2/internal/payment/returns/${input.returnRequestId}/refund-context`,
@@ -306,6 +332,9 @@ export class PaymentService {
       if(context.status!=='REFUND_PENDING'||context.groupId!==input.groupId||
         context.shopOrderId!==input.shopOrderId||context.amountMinor!==input.amountMinor)
         throw new PaymentError(409,'RETURN_REFUND_NOT_READY','Yêu cầu trả hàng chưa đủ điều kiện hoàn tiền.');
+      sellerShippingRefundMinor=Number(context.shippingRefundMinor||0);
+      if(!amount(sellerShippingRefundMinor)||sellerShippingRefundMinor>input.amountMinor)
+        throw new PaymentError(409,'RETURN_REFUND_NOT_READY','Phân bổ phí vận chuyển hoàn không hợp lệ.');
     }
     const requestHash=digest({ groupId:input.groupId,shopOrderId:input.shopOrderId,
       amountMinor:input.amountMinor,reason:input.reason,returnRequestId:input.returnRequestId||null });
@@ -320,9 +349,10 @@ export class PaymentService {
     if (!shop || group.paymentMethod==='COD' || !['PAID','PARTIALLY_REFUNDED'].includes(group.paymentStatus) ||
       input.amountMinor>shop.amountMinor)
       throw new PaymentError(409,'REFUND_NOT_ALLOWED','Đơn hoặc số tiền không đủ điều kiện hoàn.');
-    if (group.paymentMethod==='MOMO' && input.amountMinor<1000)
-      throw bad('REFUND_AMOUNT_TOO_SMALL','MoMo yêu cầu hoàn tối thiểu 1.000 VND.');
+    if (group.paymentMethod==='VNPAY' && input.amountMinor<1000)
+      throw bad('REFUND_AMOUNT_TOO_SMALL','VNPay yêu cầu hoàn tối thiểu 1.000 VND.');
     let refund=await this.transaction(async db=>{
+      if(this.sellerBalances)await this.sellerBalances.lock(db,shop.storeId);
       const intent=(await db.query(`SELECT * FROM payment_service.payment_intents
         WHERE order_group_id=$1 AND method=$2 FOR UPDATE`,[group.id,group.paymentMethod])).rows[0];
       const existing=(await db.query('SELECT * FROM payment_service.refunds WHERE shop_order_id=$1 AND idempotency_key=$2',
@@ -339,13 +369,23 @@ export class PaymentService {
         throw new PaymentError(409,'REFUND_LIMIT','Tổng tiền hoàn vượt số đã thu cho shop.');
       const providerRef='RF'+randomUUID().replaceAll('-','');
       const { rows }=await db.query(`INSERT INTO payment_service.refunds
-        (shop_order_id,payment_intent_id,provider,provider_refund_ref,amount_minor,status,reason,idempotency_key,request_hash)
-        VALUES ($1,$2,$3,$4,$5,'INITIATED',$6,$7,$8) RETURNING *`,
+        (shop_order_id,payment_intent_id,provider,provider_refund_ref,amount_minor,status,reason,idempotency_key,request_hash,seller_shipping_refund_minor)
+        VALUES ($1,$2,$3,$4,$5,'INITIATED',$6,$7,$8,$9) RETURNING *`,
         [shop.id,intent.id,intent.provider,providerRef,input.amountMinor,input.reason,
-          input.idempotencyKey,requestHash]);
+          input.idempotencyKey,requestHash,sellerShippingRefundMinor]);
       return rows[0];
     });
     if (refund.status!=='INITIATED') return { refund:this.refundDto(refund) };
+    if(refund.provider==='VNPAY_DEMO'){
+      await this.assertDemoDatabase();
+      await this.applyRefundResult(refund,0,'DEMO:REFUND:'+refund.id);
+      return {refund:this.refundDto((await this.pool.query('SELECT * FROM payment_service.refunds WHERE id=$1',[refund.id])).rows[0])};
+    }
+    if(refund.provider==='WALLET'){
+      if(!this.buyerWallets)throw new PaymentError(503,'WALLET_UNAVAILABLE','Chưa kết nối sổ ví người mua.');
+      await this.applyRefundResult(refund,0,'wallet-refund:'+refund.id);
+      return {refund:this.refundDto((await this.pool.query('SELECT * FROM payment_service.refunds WHERE id=$1',[refund.id])).rows[0])};
+    }
     if (refund.provider==='VIETQR') {
       refund=(await this.pool.query(`UPDATE payment_service.refunds SET status='PENDING',updated_at=now()
         WHERE id=$1 RETURNING *`,[refund.id])).rows[0];
@@ -358,13 +398,17 @@ export class PaymentService {
     const transaction=(await this.pool.query(`SELECT * FROM payment_service.payment_transactions
       WHERE intent_id=$1 AND status='SUCCEEDED' LIMIT 1`,[refund.payment_intent_id])).rows[0];
     if (!transaction) throw new PaymentError(409,'REFUND_NOT_ALLOWED','Thiếu giao dịch gốc đã xác nhận.');
+    const claimed=(await this.pool.query(`UPDATE payment_service.refunds SET status='PENDING',updated_at=now()
+      WHERE id=$1 AND status='INITIATED' RETURNING *`,[refund.id])).rows[0];
+    if(!claimed)return {refund:this.refundDto((await this.pool.query('SELECT * FROM payment_service.refunds WHERE id=$1',[refund.id])).rows[0])};
+    // Claim once before the network call; ambiguous responses require bank review, never a second refund request.
     try {
-      const result=await this.momo.refund(refund,transaction);
+      const result=await this.vnpay.refund(refund,transaction,(await this.pool.query('SELECT * FROM payment_service.payment_intents WHERE id=$1',[refund.payment_intent_id])).rows[0]);
       if (Number(result.resultCode)===0 && !/^\d+$/.test(String(result.transId||'')))
-        throw new Error('MOMO_REFUND_TRANS_ID_MISSING');
+        throw new Error('VNPAY_REFUND_TRANS_ID_MISSING');
       await this.applyRefundResult(refund,Number(result.resultCode),String(result.transId||''));
     } catch (error) {
-      throw new PaymentError(503,'REFUND_PROVIDER_UNAVAILABLE','Đã ghi nhận yêu cầu hoàn; đang đối soát với MoMo.');
+      throw new PaymentError(503,'REFUND_PROVIDER_UNAVAILABLE','Đã ghi nhận yêu cầu hoàn; đang đối soát với VNPay.');
     }
     refund=(await this.pool.query('SELECT * FROM payment_service.refunds WHERE id=$1',[refund.id])).rows[0];
     return { refund:this.refundDto(refund) };
@@ -386,6 +430,8 @@ export class PaymentService {
       await db.query(`UPDATE payment_service.refunds SET status=$2,provider_refund_txn_id=$3,
         updated_at=now() WHERE id=$1`,[row.id,next,providerTxnId||null]);
       if (next==='SUCCEEDED') {
+        if(this.buyerWallets)await this.buyerWallets.creditRefund(db,row);
+        if(this.sellerBalances)await this.sellerBalances.applyRefunds(db,row.shop_order_id);
         const totals=(await db.query(`SELECT coalesce(sum(amount_minor),0)::bigint AS refunded
           FROM payment_service.refunds WHERE payment_intent_id=$1 AND status='SUCCEEDED'`,[row.payment_intent_id])).rows[0];
         const intent=(await db.query('SELECT * FROM payment_service.payment_intents WHERE id=$1 FOR UPDATE',
@@ -401,7 +447,7 @@ export class PaymentService {
   async settleVietqrRefund(refundId,bankReference) {
     if (!uuid.test(String(refundId)) || !key(bankReference)) throw bad('INVALID_SETTLEMENT','Đối soát hoàn tiền không hợp lệ.');
     const refund=(await this.pool.query('SELECT * FROM payment_service.refunds WHERE id=$1',[refundId])).rows[0];
-    if (!refund || refund.provider!=='VIETQR') throw new PaymentError(404,'REFUND_NOT_FOUND','Không tìm thấy hoàn tiền.');
+    if (!refund || !['VIETQR','VNPAY'].includes(refund.provider)) throw new PaymentError(404,'REFUND_NOT_FOUND','Không tìm thấy hoàn tiền.');
     if (refund.status==='SUCCEEDED') {
       if (refund.provider_refund_txn_id!==bankReference)
         throw new PaymentError(409,'SETTLEMENT_CONFLICT','Mã đối soát không khớp lần xác nhận trước.');
@@ -431,7 +477,7 @@ export class PaymentService {
   }
   async reconcileOne() {
     const { rows }=await this.pool.query(`SELECT * FROM payment_service.payment_intents
-      WHERE status IN ('INITIATED','PENDING') AND method<>'COD'
+      WHERE status IN ('INITIATED','PENDING') AND method IN ('VNPAY','VIETQR')
         AND next_reconcile_at<=now() AND created_at<now()-interval '30 seconds'
       ORDER BY next_reconcile_at,id LIMIT 1`);
     const intent=rows[0];
@@ -439,6 +485,10 @@ export class PaymentService {
     await this.pool.query(`UPDATE payment_service.payment_intents SET next_reconcile_at=now()+interval '60 seconds'
       WHERE id=$1`,[intent.id]);
     const expired=new Date(intent.expires_at).getTime()<Date.now();
+    if(intent.provider==='VNPAY_DEMO'){
+      if(expired)await this.expireIntent(intent.id,false,'Local demo expired without confirmation');
+      return true;
+    }
     if (intent.method==='VIETQR') {
       if (expired) await this.expireIntent(intent.id,true,'VietQR webhook missing; bank reconciliation required');
       else await this.pool.query(`INSERT INTO payment_service.payment_reconciliation
@@ -448,64 +498,43 @@ export class PaymentService {
       return true;
     }
     try {
-      const result=await this.momo.query(intent);
+      const result=await this.vnpay.query(intent);
       const code=Number(result.resultCode);
       await this.pool.query('UPDATE payment_service.payment_intents SET last_reconciled_at=now() WHERE id=$1',[intent.id]);
       await this.pool.query(`INSERT INTO payment_service.payment_reconciliation
         (intent_id,observed_status,local_status,outcome,details)
         VALUES ($1,$2,$3,$4,$5)`,[intent.id,String(code),intent.status,
           code===0?'MATCH':'CHECKED',null]);
-      if (code===0 || code===9000 || momoFinalFailures.has(code)) {
-        await this.recordResult('MOMO',`query:${intent.provider_order_ref}:${result.transId}:${code}`,
+      if (code===0 || vnpayFinalFailures.has(code)) {
+        await this.recordResult('VNPAY',`query:${intent.provider_order_ref}:${result.transId}:${code}`,
           digest(result),{ ...result,requestId:intent.provider_request_id });
-      } else if (expired && momoPending.has(code))
-        await this.expireIntent(intent.id,false,'MoMo reported pending past expiry');
+      } else if (expired && vnpayPending.has(code))
+        await this.expireIntent(intent.id,false,'VNPay reported pending past expiry');
       else if (expired && new Date(intent.expires_at).getTime()+15*60_000<Date.now())
-        await this.expireIntent(intent.id,true,'MoMo returned non-final status beyond grace period');
+        await this.expireIntent(intent.id,true,'VNPay returned non-final status beyond grace period');
     } catch (error) {
       await this.pool.query(`INSERT INTO payment_service.payment_reconciliation
         (intent_id,observed_status,local_status,outcome,details)
         VALUES ($1,NULL,$2,'QUERY_FAILED',$3)`,[intent.id,intent.status,'DEPENDENCY_REQUEST_FAILED']);
       if (new Date(intent.expires_at).getTime()+15*60_000<Date.now())
-        await this.expireIntent(intent.id,true,'MoMo query unavailable beyond grace period');
+        await this.expireIntent(intent.id,true,'VNPay query unavailable beyond grace period');
     }
     return true;
   }
   async reconcileRefundOne() {
     const { rows }=await this.pool.query(`SELECT r.* FROM payment_service.refunds r
-      WHERE r.provider='MOMO' AND r.status IN ('INITIATED','PENDING')
+      WHERE r.provider='VNPAY' AND r.status IN ('INITIATED','PENDING')
         AND r.created_at<now()-interval '1 minute'
         AND (r.last_reconciled_at IS NULL OR r.last_reconciled_at<now()-interval '1 minute')
       ORDER BY r.created_at LIMIT 1`);
     const refund=rows[0];
     if (!refund) return false;
     await this.pool.query('UPDATE payment_service.refunds SET last_reconciled_at=now() WHERE id=$1',[refund.id]);
-    try {
-      const result=await this.momo.queryRefund(refund);
-      if (result.orderId!==refund.provider_refund_ref) throw new Error('MOMO_REFUND_QUERY_MISMATCH');
-      const item=Array.isArray(result.refundTrans) ? result.refundTrans.find(entry=>entry.orderId===refund.provider_refund_ref) : null;
-      if (!item) throw new Error('MOMO_REFUND_RESULT_MISSING');
-      if (item?.amount!==undefined && Number(item.amount)!==Number(refund.amount_minor))
-        throw new Error('MOMO_REFUND_AMOUNT_MISMATCH');
-      const code=Number(item.resultCode);
-      if (code===0 && !/^\d+$/.test(String(item.transId||''))) throw new Error('MOMO_REFUND_TRANS_ID_MISSING');
-      if (code===0 || momoFinalFailures.has(code))
-        await this.applyRefundResult(refund,code,String(item.transId||''));
-    } catch (error) {
-      if (error.message==='MOMO_REFUND_RESULT_MISSING' && refund.status==='INITIATED') {
-        const intent=(await this.pool.query('SELECT order_group_id FROM payment_service.payment_intents WHERE id=$1',
-          [refund.payment_intent_id])).rows[0];
-        if (intent) try {
-          await this.refund({ groupId:intent.order_group_id,shopOrderId:refund.shop_order_id,
-            amountMinor:Number(refund.amount_minor),reason:refund.reason,
-            idempotencyKey:refund.idempotency_key });
-          return true;
-        } catch {}
-      }
-      await this.pool.query(`INSERT INTO payment_service.payment_reconciliation
-        (intent_id,observed_status,local_status,outcome,details)
-        VALUES ($1,NULL,$2,'REFUND_QUERY_FAILED',$3)`,[refund.payment_intent_id,refund.status,'DEPENDENCY_REQUEST_FAILED']);
-    }
+    // VNPay queryDr checks the original payment, not the refund. Never infer a refund from it.
+    await this.pool.query(`INSERT INTO payment_service.payment_reconciliation
+      (intent_id,observed_status,local_status,outcome,details)
+      VALUES ($1,NULL,$2,'MANUAL_REVIEW','VNPay refund requires verified bank settlement')`,
+      [refund.payment_intent_id,refund.status]);
     return true;
   }
   async reconcileCancelledOrders() {
@@ -549,7 +578,7 @@ export class PaymentService {
         const response=await fetch(new URL('/api/v2/internal/payment/events',this.config.orderUrl),{
           method:'POST',headers:{ 'Content-Type':'application/json',
             'X-Order-Payment-Token':this.config.orderToken },
-          body:JSON.stringify({ eventId:'payment:'+event.id,type:event.event_type,...event.payload }),
+          body:JSON.stringify({ eventId:(this.config.eventNamespace||'')+'payment:'+event.id,type:event.event_type,...event.payload }),
           signal:AbortSignal.timeout(5000) });
         if (!response.ok) throw new Error('Order returned '+response.status);
         await db.query('UPDATE payment_service.payment_outbox SET published_at=now() WHERE id=$1',[event.id]);
@@ -575,8 +604,8 @@ export class PaymentService {
           AND event_type IN ('PaymentSucceeded.v1','RefundSucceeded.v1')
         ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED`)).rows[0];
       if(!event){await db.query('COMMIT');return false;}
-      try{await publishNotification('payment',event.id,{id:event.id,type:event.event_type,
-        aggregateId:event.aggregate_id,payload:event.payload},{webhookUrl,token:webhookToken});
+      try{await publishNotification('payment',this.config.eventNamespace?this.config.eventNamespace+event.id:event.id,{id:event.id,type:event.event_type,
+        aggregateId:event.aggregate_id,payload:{...event.payload,...(this.config.eventNamespace?{demo:true}:{})}},{webhookUrl,token:webhookToken});
         await db.query('UPDATE payment_service.payment_outbox SET notification_sent_at=now() WHERE id=$1',
           [event.id]);
       }catch(error){const attempts=event.notification_attempts+1,delay=Math.min(300,2**Math.min(attempts,8));

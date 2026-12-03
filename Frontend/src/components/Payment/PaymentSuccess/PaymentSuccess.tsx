@@ -36,17 +36,17 @@ const PaymentSuccess: React.FC = () => {
           }
 
           const depositInfo = JSON.parse(walletDeposit);
-          const resultCode = searchParams.get("resultCode"); // MoMo resultCode
+          const resultCode = searchParams.get("resultCode"); // VNPay resultCode
 
-          // Xử lý MoMo callback cho nạp tiền
-          if (resultCode === "0" || depositInfo.method === "momo") {
+          // Xử lý VNPay callback cho nạp tiền
+          if (resultCode === "0" || depositInfo.method === "vnpay") {
             // Nạp tiền vào ví
             await walletApi.deposit({
               amount: depositInfo.amount,
               method: depositInfo.method,
               orderCode: depositInfo.orderCode,
               paymentId: searchParams.get("transId") || "",
-              description: `Nạp tiền vào ví qua ${depositInfo.method === 'momo' ? 'MoMo' : 'VietQR'}`,
+              description: `Nạp tiền vào ví qua ${depositInfo.method === 'vnpay' ? 'VNPay' : 'VietQR'}`,
             });
 
             localStorage.removeItem('walletDeposit');
@@ -79,7 +79,7 @@ const PaymentSuccess: React.FC = () => {
       return;
     }
 
-    const resultCode = searchParams.get("resultCode"); // MoMo
+    const resultCode = searchParams.get("resultCode"); // VNPay
 
     // Xử lý VietQR - người dùng tự đánh dấu đã thanh toán hoặc polling
     if (paymentMethod === "vietqr") {
@@ -114,7 +114,7 @@ const PaymentSuccess: React.FC = () => {
       };
     }
 
-    // Xử lý MoMo callback (resultCode = "0" nghĩa là thành công)
+    // Xử lý VNPay callback (resultCode = "0" nghĩa là thành công)
     if (resultCode === "0") {
       const markPaid = async () => {
         try {
@@ -126,10 +126,10 @@ const PaymentSuccess: React.FC = () => {
               // Nạp tiền vào ví
               await walletApi.deposit({
                 amount: depositInfo.amount,
-                method: depositInfo.method || 'momo',
+                method: depositInfo.method || 'vnpay',
                 orderCode: depositInfo.orderCode,
                 paymentId: searchParams.get("transId") || "",
-                description: `Nạp tiền vào ví qua ${depositInfo.method === 'momo' ? 'MoMo' : 'VietQR'}`,
+                description: `Nạp tiền vào ví qua ${depositInfo.method === 'vnpay' ? 'VNPay' : 'VietQR'}`,
               });
 
               localStorage.removeItem('walletDeposit');

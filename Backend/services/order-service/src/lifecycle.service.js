@@ -13,7 +13,7 @@ const pageInput = query => {
     throw invalid('INVALID_PAGINATION','Phân trang không hợp lệ.');
   return { page,limit,offset:(page-1)*limit };
 };
-const statusList = ['PENDING_INVENTORY','PENDING_PAYMENT','PLACED','CONFIRMED','PREPARING','READY_TO_SHIP',
+const statusList = ['PENDING_INVENTORY','PENDING_PAYMENT','WALLET_PROCESSING','PLACED','CONFIRMED','PREPARING','READY_TO_SHIP',
   'SHIPPING','DELIVERED','COMPLETED','CANCEL_PENDING','CANCELLED'];
 const period = query => {
   const from = query.from ? new Date(query.from) : null;
@@ -40,6 +40,7 @@ const itemDto = row => ({
 
 export class OrderLifecycle {
   constructor(orderService) { this.order = orderService; this.pool = orderService.pool; }
+  paymentProvider(method){return this.order.eventNamespace==='vnpay-demo:'&&method==='VNPAY'?'VNPAY_DEMO':method;}
   async membership(storeId,userId) {
     if (!uuid.test(String(storeId))) throw missing();
     return this.order.inventory('/stores/' + storeId + '/membership?userId=' + encodeURIComponent(userId));
@@ -74,7 +75,7 @@ export class OrderLifecycle {
     const { rows } = await this.pool.query('SELECT * FROM order_service.order_groups WHERE id=$1 AND buyer_id=$2',[groupId,userId]);
     if (!rows[0]) throw missing();
     const shops = (await this.pool.query('SELECT * FROM order_service.orders WHERE group_id=$1 ORDER BY created_at,id',[groupId])).rows;
-    return { group:{ id:rows[0].id,status:rows[0].status,currency:rows[0].currency,
+    return { group:{ ...(this.order.eventNamespace?{demoMode:true}:{}),id:rows[0].id,status:rows[0].status,currency:rows[0].currency,
       paymentMethod:rows[0].payment_method,paymentStatus:rows[0].payment_status,
       grandTotalMinor:Number(rows[0].grand_total_minor),currentTotalMinor:Number(rows[0].current_total_minor),
       cancelledTotalMinor:Number(rows[0].cancelled_total_minor),createdAt:rows[0].created_at,
@@ -219,7 +220,7 @@ export class OrderLifecycle {
         await db.query('UPDATE order_service.order_groups SET payment_status=$2,updated_at=now() WHERE id=$1',
           [group.id,remaining ? 'PARTIALLY_PAID' : 'PAID']);
       } else if (input.type==='RefundSucceeded.v1') {
-        if (group.payment_method==='COD' || input.provider!==group.payment_method ||
+        if (group.payment_method==='COD' || input.provider!==this.paymentProvider(group.payment_method) ||
           !uuid.test(String(input.shopOrderId)) ||
           !['PAID','PARTIALLY_REFUNDED'].includes(group.payment_status))
           throw new OrderError(409,'PAYMENT_MISMATCH','Hoàn tiền không khớp đơn.');
@@ -246,9 +247,9 @@ export class OrderLifecycle {
             VALUES ($1,'REFUND_PENDING','REFUNDED','payment','Verified refund')`,[returned.id]);
         }
       } else {
-        if (group.payment_method==='COD' || input.provider!==group.payment_method ||
+        if (group.payment_method==='COD' || input.provider!==this.paymentProvider(group.payment_method) ||
           Number(group.grand_total_minor)!==input.amountMinor ||
-          group.currency!==input.currency || group.status!=='PENDING_PAYMENT')
+          group.currency!==input.currency || !(group.status==='PENDING_PAYMENT'||group.payment_method==='WALLET'&&group.status==='WALLET_PROCESSING'&&input.type==='PaymentSucceeded.v1'))
           throw new OrderError(409,'PAYMENT_MISMATCH','Giao dịch không khớp nhóm đơn hoặc trạng thái.');
         const next = input.type==='PaymentSucceeded.v1' ? 'PLACED' : 'CANCEL_PENDING';
         const payStatus = next==='PLACED' ? 'PAID' : 'FAILED';
@@ -292,7 +293,7 @@ export class OrderLifecycle {
     for (const row of rows) try {
       await this.receivePayment({ eventId:'order-timeout:'+row.id,type:'PaymentExpired.v1',
         groupId:row.id,amountMinor:Number(row.grand_total_minor),currency:row.currency,
-        provider:row.payment_method });
+        provider:this.paymentProvider(row.payment_method) });
     } catch (error) { console.error('Unpaid order expiry failed:'); }
   }
   async transition(userId,id,action,input,kind='seller') {

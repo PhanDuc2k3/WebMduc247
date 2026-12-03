@@ -42,9 +42,9 @@ test('ADM-CASE-009..018 PostgreSQL and HTTP',{skip:!process.env.ADMIN_RETURNS_TE
     storeStates.set(storeId,{ownerId:seller,memberIds:[seller],platformSuspended:false,accountBlocked:false});
     await pool.query(`INSERT INTO order_service.checkout_quotes(id,user_id,cart_version,quote_json) VALUES($1,$2,0,'{}')`,[quoteId,buyerId]);
     await pool.query(`INSERT INTO order_service.order_groups(id,buyer_id,grand_total_minor,current_total_minor,status,payment_method,payment_status)
-      VALUES($1,$2,120000,120000,'DELIVERED',$3,$4)`,[groupId,buyerId,online?'MOMO':'COD',online?'PAID':'UNPAID']);
+      VALUES($1,$2,120000,120000,'DELIVERED',$3,$4)`,[groupId,buyerId,online?'VNPAY':'COD',online?'PAID':'UNPAID']);
     await pool.query(`INSERT INTO order_service.orders(id,user_id,store_id,quote_id,group_id,status,payment_method,payment_status,subtotal_minor,shipping_estimate_minor,payable_total_minor,shipping_address_json,store_snapshot_json)
-      VALUES($1,$2,$3,$4,$5,'DELIVERED',$6,$7,100000,20000,120000,'{}',$8)`,[orderId,buyerId,storeId,quoteId,groupId,online?'MOMO':'COD',online?'PAID':'UNPAID',{name:`Resolution QA ${storeId}`}]);
+      VALUES($1,$2,$3,$4,$5,'DELIVERED',$6,$7,100000,20000,120000,'{}',$8)`,[orderId,buyerId,storeId,quoteId,groupId,online?'VNPAY':'COD',online?'PAID':'UNPAID',{name:`Resolution QA ${storeId}`}]);
     await pool.query(`INSERT INTO order_service.order_items(id,order_id,variant_id,product_id,sku,product_name,quantity,unit_price_minor,line_total_minor,reservation_id,product_snapshot_json)
       VALUES($1,$2,$3,$4,'RESOLUTION-QA','Resolution item',$5,50000,100000,$6,$7)`,[itemId,orderId,randomUUID(),randomUUID(),quantity,randomUUID(),{categoryId}]);
     await pool.query("INSERT INTO order_service.order_status_history(shop_order_id,to_status,actor_type,occurred_at) VALUES($1,'DELIVERED','system',now()-interval '1 day')",[orderId]);return f;
@@ -92,7 +92,7 @@ test('ADM-CASE-009..018 PostgreSQL and HTTP',{skip:!process.env.ADMIN_RETURNS_TE
       const linked=await dispute(f,id),p=await propose(linked,'REFUND_EXISTING_RETURN',id);
       await service.review(reviewer,linked,p.id,{action:'publish',version:await cv(linked),reason:'Independent reviewer confirms the fixed return amount'});
       assert.equal((await service.detail(admin,linked)).record.workflowStatus,'WAITING_FULFILLMENT');
-      const event={eventId:'resolution-'+randomUUID(),groupId:f.groupId,shopOrderId:f.orderId,type:'RefundSucceeded.v1',provider:'MOMO',amountMinor:120000,currency:'VND',refundId};inboxIds.push(event.eventId);
+      const event={eventId:'resolution-'+randomUUID(),groupId:f.groupId,shopOrderId:f.orderId,type:'RefundSucceeded.v1',provider:'VNPAY',amountMinor:120000,currency:'VND',refundId};inboxIds.push(event.eventId);
       await lifecycle.receivePayment(event);await lifecycle.receivePayment(event);
       const after=await service.detail(admin,linked);assert.equal(after.obligations[0].status,'FULFILLED');assert.equal(after.record.workflowStatus,'RESOLVED');
       assert.equal((await pool.query('SELECT refunded_minor FROM order_service.orders WHERE id=$1',[f.orderId])).rows[0].refunded_minor,'120000');

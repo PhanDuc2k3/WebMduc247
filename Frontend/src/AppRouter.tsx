@@ -33,6 +33,7 @@ import VoucherPage from "./pages/Voucher/Voucher";
 import StorePage from "./pages/Store/Store";
 import Checkout from "./pages/Payment/Payment";
 import PaymentReturnV2 from "./pages/Payment/PaymentReturnV2";
+import VnpayDemo from "./pages/Payment/VnpayDemo";
 import { BuyerOrdersV2 } from "./pages/Order/BuyerOrdersV2";
 import { BuyerOrderDetailV2 } from "./pages/Order/BuyerOrderDetailV2";
 import { SellerOrdersV2, SellerOrderDetailV2 } from "./pages/MyStore/SellerOrdersV2";
@@ -46,6 +47,8 @@ import FlashSalesV2 from "./pages/Promotion/FlashSalesV2"
 import SupportPage from "./pages/Support/SupportPage"
 import Whitelist from "./pages/Whitelist/Whitelist"
 import WalletPageV2 from "./pages/Wallet/WalletPageV2"
+import BuyerWallet from "./pages/Wallet/BuyerWallet"
+import SellerBalance from "./pages/MyStore/SellerBalance"
 import Notifications from "./pages/Notifications/Notifications"
 import Privacy from "./pages/Privacy/Privacy"
 import Terms from "./pages/Terms/Terms"
@@ -68,6 +71,7 @@ const AppRouter = () => (
       <Route path="/mystore" element={<MyStore />} />
       <Route path="/mystore/products/:id" element={<CatalogProductEditor />} />
       <Route path="/mystore/:storeId/orders" element={<SellerOrdersV2 />} />
+      <Route path="/mystore/:storeId/balance" element={<SellerBalance />} />
       <Route path="/mystore/orders/:id" element={<SellerOrderDetailV2 />} />
       <Route path="/products/:id" element={<ProductDetail />} />
       <Route path="/cart" element={<Cart />} />
@@ -76,6 +80,7 @@ const AppRouter = () => (
       <Route path="/store" element={<StoreList />} />
       <Route path="/checkout" element={<Checkout />} />
       <Route path="/payments/return" element={<PaymentReturnV2 />} />
+      <Route path="/payments/demo" element={<VnpayDemo />} />
       <Route path="/orders" element={<BuyerOrdersV2 />} />
       <Route path="/orders/:groupId" element={<BuyerOrderDetailV2 />} />
       <Route path="/order/demo" element={<DemoOrderDetail />} />
@@ -94,7 +99,8 @@ const AppRouter = () => (
       <Route path="/flash-sales/products" element={<FlashSalesV2 />} />
       <Route path="/support" element={<SupportPage/>}/>
       <Route path="/whitelist" element={<Whitelist />} />
-      <Route path="/wallet" element={<WalletPageV2 />} />
+      <Route path="/wallet" element={<BuyerWallet />} />
+      <Route path="/payments/history" element={<WalletPageV2 />} />
       <Route path="/notifications" element={<Notifications />} />
       <Route path="/privacy" element={<Privacy />} />
       <Route path="/terms" element={<Terms />} />

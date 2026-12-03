@@ -276,7 +276,7 @@ export class ReturnService {
     if(!row||row.payment_method==='COD'||row.payment_status!=='PAID'||!this.paymentToken||
       row.refund_attempts>=3) return;
     await this.verifyAdminRefundAuthorization(row);
-    if(row.payment_method==='MOMO'&&Number(row.eligible_refund_minor)<1000){
+    if(row.payment_method==='VNPAY'&&Number(row.eligible_refund_minor)<1000){
       await this.pool.query(`UPDATE order_service.return_requests SET refund_attempts=3,
         last_refund_error='Provider minimum; manual refund required' WHERE id=$1`,[id]);
       return;
@@ -307,7 +307,7 @@ export class ReturnService {
     if(row.status==='REFUND_PENDING'&&!row.receipt_verified)throw fail(409,'REFUND_NOT_READY','Chưa xác minh nhận hàng/kiểm tra chấp nhận.');
     if(row.status==='REFUND_PENDING')await this.verifyAdminRefundAuthorization(row);
     return {id:row.id,shopOrderId:row.shop_order_id,groupId:row.group_id,status:row.status,
-      amountMinor:Number(row.eligible_refund_minor)};
+      amountMinor:Number(row.eligible_refund_minor),shippingRefundMinor:Number(row.shipping_refund_minor)};
   }
   async markRefunded(id){
     const db=await this.pool.connect();try{await db.query('BEGIN');

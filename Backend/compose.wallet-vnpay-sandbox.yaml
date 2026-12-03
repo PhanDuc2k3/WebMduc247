@@ -1,0 +1,26 @@
+# Append LAST instead of compose.wallet-demo.yaml. No simulated auto-credit worker.
+services:
+  order-service:
+    environment:
+      NODE_ENV: development
+      ORDER_DATABASE_URL: postgresql://identity:${POSTGRES_PASSWORD}@identity-db:5432/buyer_wallet_vnpay_sandbox
+      BUYER_WALLET_DEMO_MODE: 'false'
+      BUYER_WALLET_VNPAY_SANDBOX_ENABLED: 'true'
+      VNPAY_API_BASE_URL: https://sandbox.vnpayment.vn
+      ORDER_ONLINE_METHODS: ''
+      ORDER_EVENT_WEBHOOK_URL: ''
+  payment-service:
+    environment:
+      NODE_ENV: development
+      PAYMENT_DATABASE_URL: postgresql://identity:${POSTGRES_PASSWORD}@identity-db:5432/buyer_wallet_vnpay_sandbox
+      BUYER_WALLET_DEMO_MODE: 'false'
+      BUYER_WALLET_VNPAY_SANDBOX_ENABLED: 'true'
+      BUYER_WALLET_TOPUPS_ENABLED: 'false'
+      BUYER_WALLET_WITHDRAWALS_ENABLED: 'false'
+      BUYER_WALLET_WITHDRAWALS_PAUSED: 'true'
+      VNPAY_API_BASE_URL: https://sandbox.vnpayment.vn
+      VNPAY_WALLET_IPN_URL: ${VNPAY_WALLET_IPN_URL:-}
+      VNPAY_WALLET_REDIRECT_URL: ${VNPAY_WALLET_REDIRECT_URL:-http://localhost:5173/wallet}
+      VIETQR_CLIENT_ID: ''
+      VIETQR_API_KEY: ''
+      VIETQR_WEBHOOK_TOKEN: ''
