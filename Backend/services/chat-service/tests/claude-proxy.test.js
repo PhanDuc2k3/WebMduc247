@@ -44,7 +44,7 @@ test('Haiku proxy request is bounded, grounded and stays server-side', async () 
     assert.equal(body.max_tokens, 160);
     assert.deepEqual(body.thinking, { type: 'disabled' });
     assert.ok(body.messages[0].content.length < 2000);
-    return { ok: true, json: async () => ({ content: [{ type: 'text', text: 'Có một sản phẩm phù hợp.' }] }) };
+    return { ok: true, json: async () => ({ stop_reason:'end_turn',content: [{ type: 'text', text: 'Có một sản phẩm phù hợp.' }] }) };
   } });
   assert.equal(await ai.reply('Tư vấn tai nghe', 'Tai nghe Bluetooth mẫu'), 'Có một sản phẩm phù hợp.');
   assert.equal(await ai.reply('Tư vấn thêm', 'Tai nghe Bluetooth mẫu'), null);
@@ -95,13 +95,13 @@ test('shopping facts are rendered by the backend, independently of optional mode
       imageUrl: null, store: { name: 'Gian hàng Công Nghệ Mẫu' } }] };
   };
   const advice = await chat.answer('Tư vấn tai nghe Bluetooth', null, {});
-  assert.match(advice.reply, /Catalog/);
+  assert.match(advice.reply, /399.000/);
   assert.equal(advice.products[0].id, '11111111-1111-4111-8111-111111111111');
   assert.deepEqual(advice.sourceRefs, ['product:11111111-1111-4111-8111-111111111111']);
   assert.equal(used, 0);
   chat.ai = { reply: async () => { throw new Error('proxy unavailable'); } };
   const fallback = await chat.answer('Tư vấn tai nghe Bluetooth', null, {});
-  assert.match(fallback.reply, /Catalog/);
+  assert.match(fallback.reply, /399.000/);
 });
 
 test('conversational Vietnamese questions become useful Catalog searches or clarifications', async () => {
@@ -119,7 +119,7 @@ test('conversational Vietnamese questions become useful Catalog searches or clar
   chat.remote = async url => { const parsed = new URL(url);
     if (parsed.pathname.endsWith('/categories')) return { categories: [] };
     catalogCalls++;
-    assert.equal(parsed.searchParams.get('q'), 'dien thoai');
+    assert.ok(['dien thoai','điện thoại'].includes(parsed.searchParams.get('q')));
     assert.equal(parsed.searchParams.get('sort'), 'price_asc');
     return { products: [{ id: '11111111-1111-4111-8111-111111111111', name: 'Ốp lưng điện thoại chống sốc mẫu',
       priceMinor: 119000, stock: 3, inStock: true, imageUrl: null, store: { name: 'Gian hàng Phụ Kiện Số Mẫu' } }] };
@@ -130,7 +130,7 @@ test('conversational Vietnamese questions become useful Catalog searches or clar
   const phone = await chat.answer('bên bạn có điện thoại nào giá rẻ k', null, {});
   assert.match(phone.reply, /chưa tìm thấy/i);
   assert.deepEqual(phone.products, []);
-  assert.equal(catalogCalls, 1);
+  assert.equal(catalogCalls, 2);
   assert.equal(aiCalls, 0);
 });
 

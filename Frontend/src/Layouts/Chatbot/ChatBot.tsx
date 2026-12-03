@@ -22,12 +22,12 @@ function savedSession(): BotSession | null {
   return null;
 }
 
-function ProductCard({ product, close }: { product: BotProduct; close: () => void }) {
+function ProductCard({ product, position, close }: { product: BotProduct; position: number; close: () => void }) {
   return <article className="flex gap-3 rounded-lg border border-[#dfe6f2] bg-white p-2 text-[#172a49]">
     <img src={product.imageUrl || '/visual-placeholder.svg'} alt="" loading="lazy"
       className="h-16 w-16 flex-none rounded-md bg-[#f4f7fb] object-contain" />
     <div className="min-w-0 flex-1">
-      <strong className="block text-xs leading-snug">{product.name}</strong>
+      <strong className="block text-xs leading-snug"><span className="mr-1 text-[#476de4]">{position}.</span>{product.name}</strong>
       <small className="mt-0.5 block truncate text-[11px] text-[#718099]">{product.storeName}</small>
       <span className="mt-1 block text-xs font-bold text-[#476de4]">{product.priceMinor.toLocaleString('vi-VN')}₫</span>
       {product.inStock != null && <small className="block text-[11px] text-[#718099]">{product.inStock ? 'Còn hàng' : 'Hết hàng'}</small>}
@@ -149,9 +149,8 @@ export default function ChatBot() {
         {items.map(item => <div key={item.id} className={`max-w-[92%] rounded-xl p-3 ${item.role === 'user'
           ? 'ml-auto bg-[#476de4] text-white' : 'bg-[#f1f5fb] text-[#172a49]'}`}>
           <p className="whitespace-pre-wrap">{item.text}</p>
-          {item.emptySearch && <p className="mt-2 text-xs text-[#718099]" role="status">Chưa có sản phẩm phù hợp với bộ lọc hiện tại.</p>}
-          {!!item.products?.length && <div className="mt-3 space-y-2">{item.products.map(product =>
-            <ProductCard key={product.id} product={product} close={() => setOpen(false)} />)}</div>}
+          {!!item.products?.length && <div className="mt-3 space-y-2">{item.products.map((product, index) =>
+            <ProductCard key={product.id} product={product} position={index + 1} close={() => setOpen(false)} />)}</div>}
           {item.comparison && <Comparison data={item.comparison} close={() => setOpen(false)} />}
           {!!item.stores?.length && <div className="mt-3 space-y-2">{item.stores.map(store =>
             <Link key={store.id} to={`/store/${store.slug}`} onClick={() => setOpen(false)}

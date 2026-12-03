@@ -26,6 +26,15 @@ const variantPrice = `CROSS JOIN LATERAL (
       AND (v.sale_ends_at IS NULL OR v.sale_ends_at>now())) AS on_sale
   FROM catalog.product_variants v LEFT JOIN catalog.inventory i ON i.variant_id=v.id
   WHERE v.product_id=p.id AND v.status='active'
+    AND ($6=false OR coalesce(i.on_hand-i.reserved,v.stock)>0)
+    AND NOT EXISTS (
+      SELECT 1 FROM jsonb_each($12::jsonb) wanted WHERE NOT EXISTS (
+        SELECT 1 FROM jsonb_each(p.specifications_json || v.attributes_json) actual,
+          jsonb_array_elements_text(wanted.value) option_value
+        WHERE catalog.normalize_search_text(actual.key)=catalog.normalize_search_text(wanted.key)
+          AND catalog.normalize_search_text(actual.value #>> '{}')=catalog.normalize_search_text(option_value)
+      )
+    )
 ) vp`;
 
 // Require every meaningful query token to resemble a word in the product.
@@ -90,13 +99,14 @@ const orderBy = {
   newest: 'p.created_at DESC,p.id DESC',
   price_asc: 'vp.display_price ASC,p.id ASC',
   price_desc: 'vp.display_price DESC,p.id DESC',
+  rating_desc: 'rs.average_rating DESC NULLS LAST,rs.review_count DESC NULLS LAST,p.id DESC',
 };
 
 export class ProductSearchRepository {
   constructor(pool) { this.pool = pool; }
   async find(options) {
     const args = [options.minPrice, options.maxPrice, options.category, options.search,
-      options.store, options.inStock, options.sale, options.minRating, options.categoryId, options.shopId, options.brand];
+      options.store, options.inStock, options.sale, options.minRating, options.categoryId, options.shopId, options.brand, JSON.stringify(options.attributes||{})];
     const ctes = withClause + (options.search ? candidateProducts : '');
     const source = from(Boolean(options.search));
     const [count, list] = await Promise.all([
@@ -106,7 +116,7 @@ export class ProductSearchRepository {
         vp.display_price,vp.original_price,vp.total_stock,rs.average_rating,rs.review_count,
         (SELECT object_key FROM catalog.product_images WHERE product_id=p.id
           ORDER BY is_primary DESC,position,id LIMIT 1) AS primary_key
-        ${source} ORDER BY ${orderBy[options.sort]} LIMIT $12 OFFSET $13`,
+        ${source} ORDER BY ${orderBy[options.sort]} LIMIT $13 OFFSET $14`,
       [...args, options.limit, (options.page - 1) * options.limit]),
     ]);
     return { rows: list.rows, total: count.rows[0].total };

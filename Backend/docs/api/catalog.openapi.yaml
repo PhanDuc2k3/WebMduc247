@@ -91,7 +91,8 @@ paths:
         - { in: query, name: minRating, schema: { type: number, minimum: 0, maximum: 5 }, description: Filters by projected rating from published reviews }
         - { in: query, name: inStock, schema: { type: boolean } }
         - { in: query, name: sale, schema: { type: boolean } }
-        - { in: query, name: sort, schema: { type: string, enum: [relevance, newest, price_asc, price_desc] } }
+        - { in: query, name: sort, schema: { type: string, enum: [relevance, newest, price_asc, price_desc, rating_desc] } }
+        - { in: query, name: attributes, schema: { type: string }, description: 'JSON object mapping actual specification/variant attribute names to allowed string values; all attributes must match the same available variant.' }
       responses:
         '200': { description: Stable page, total and products }
         '400': { description: INVALID_FILTER }

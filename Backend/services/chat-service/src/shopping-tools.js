@@ -1,5 +1,6 @@
-import { normalize, productType, categoryType, sameProductType, flattenCategories, matchingCategory } from './product-relevance.js';
+import { normalize, productType, categoryType, sameProductType, flattenCategories, matchingCategory, searchAliases } from './product-relevance.js';
 import { redactPrivateData } from './claude-proxy.js';
+import {validateToolInput} from './tool-schema.js';
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const codePattern = /^[A-Z0-9_-]{4,32}$/;
 const fail = (code, message) => Object.assign(new Error(message), { status: 400, code });
@@ -37,27 +38,36 @@ const compact = item => {
 const modelProduct = item => ({ id: item.id, name: redactPrivateData(item.name), brand: item.brand ? redactPrivateData(item.brand) : null,
   priceMinor: item.priceMinor, storeName: redactPrivateData(item.storeName), rating: item.rating,
   inStock: item.inStock, stock: item.stock });
-const attributes = value => {
+const attributes = (value, singleValues = false) => {
   if (value == null) return {};
+  if (singleValues && typeof value === 'object' && !Array.isArray(value))
+    value = Object.fromEntries(Object.entries(value).map(([key, options])=>[key,typeof options==='string'?[options]:options]));
   if (typeof value !== 'object' || Array.isArray(value) || Object.keys(value).length > 100 ||
     Object.values(value).some(options => !Array.isArray(options) || options.some(option => typeof option !== 'string'))) throw invalidResult();
   return Object.fromEntries(Object.entries(value).slice(0, 20).map(([key, options]) =>
     [redactPrivateData(key).slice(0, 80), options.slice(0, 12).map(option => redactPrivateData(option).slice(0, 200))]));
 };
 
+const searchSchema={type:'object',additionalProperties:false,properties:{
+  query:{type:'string',maxLength:100},keyword:{type:'string',maxLength:100,description:'Short search terms; omit to browse/rank all public products.'},
+  productType:{type:'string',maxLength:80},category:{type:'string',maxLength:80,description:'A real category name, slug or UUID; get_categories lists them.'},
+  categoryId:{type:'string',format:'uuid'},shopId:{type:'string',format:'uuid'},brand:{type:'string',maxLength:80},
+  minPrice:{type:'integer',minimum:0,maximum:1e12},maxPrice:{type:'integer',minimum:0,maximum:1e12},
+  min_price:{type:'integer',minimum:0,maximum:1e12},max_price:{type:'integer',minimum:0,maximum:1e12},
+  limit:{type:'integer',minimum:1,maximum:20},sort:{type:'string',enum:['relevance','price_asc','price_desc','newest','rating_desc']},
+  sort_by:{type:'string',enum:['relevance','price','created_at','rating','sold']},sort_order:{type:'string',enum:['asc','desc']},
+  filters:{type:'object',additionalProperties:false,properties:{inStock:{type:'boolean'},minRating:{type:'number',minimum:0,maximum:5},
+    attributes:{type:'object',maxProperties:6,additionalProperties:{type:'array',minItems:1,maxItems:6,items:{type:'string',minLength:1,maxLength:80}}}}},
+}};
 const definitions = [
+  {name:'get_categories',description:'Read the live category tree, including real IDs, names and parent categories. Use this to discover what the shop sells or resolve broad needs to a category. Names and slugs come from Catalog; do not invent IDs.',input_schema:{type:'object',additionalProperties:false,properties:{}}},
   { name: 'get_product_categories', description: 'Read the current active public category tree. Use real category IDs only.',
     input_schema: { type: 'object', additionalProperties: false, properties: {} } },
   { name: 'get_applicable_vouchers', description: 'Read public voucher conditions, or validate a supplied code against the authenticated customer cart. A public listing does not establish eligibility.',
     input_schema: { type: 'object', additionalProperties: false, properties: { code: { type: 'string', minLength: 4, maxLength: 32 }, storeId: { type: 'string', format: 'uuid' } } } },
-  { name: 'search_products', description: 'Search public, currently sellable MDUC247 products by Vietnamese need, category, shop, price and brand. Returns verified name, current price, stock and rating; call get_product_details only for descriptions, specs or variants.',
-    input_schema: { type: 'object', additionalProperties: false, properties: {
-      query: { type: 'string', minLength: 2, maxLength: 100, description: 'Short product keywords, not the whole customer sentence.' },
-      productType: { type: 'string', maxLength: 80 },
-      categoryId: { type: 'string', format: 'uuid' }, shopId: { type: 'string', format: 'uuid' }, minPrice: { type: 'integer', minimum: 0, maximum: 1000000000000 },
-      maxPrice: { type: 'integer', minimum: 0, maximum: 1000000000000 }, brand: { type: 'string', maxLength: 80 }, limit: { type: 'integer', minimum: 1, maximum: 5 },
-      sort: { type: 'string', enum: ['relevance','price_asc','newest'] },
-    }, required: ['query'] } },
+  { name: 'search_products', description: 'Search or browse real public products. Omit keyword/category for whole-shop ranking; price asc/desc and newest/rating are sorted in the database BEFORE limit. Use category and filters for broad needs, short keywords for specific products, and actual attribute keys/values from product details. Results include scope, total and ordered product IDs; a filtered result is not a whole-shop ranking. Sales statistics are unavailable: sort_by sold returns UNSUPPORTED_SORT; never substitute another ranking without explaining. All prices are integer VND. Return cards from tool output, never fabricate items.',input_schema:searchSchema},
+  {name:'check_inventory',description:'Check current public stock for a real product and optionally one variant. Resolve productId from a previous search or conversation memory. This does not reserve stock or buy anything.',input_schema:{type:'object',additionalProperties:false,properties:{productId:{type:'string',format:'uuid'},variantId:{type:'string',format:'uuid'}},required:['productId']}},
+  {name:'get_cart',description:'Read the authenticated customer cart using their verified session. Guests must sign in. This tool does not change the cart or place an order.',input_schema:{type:'object',additionalProperties:false,properties:{}}},
   { name: 'get_product_details', description: 'Get the current public details of one product by UUID. Use this before stating specs, variants or stock.',
     input_schema: { type: 'object', additionalProperties: false, properties: { productId: { type: 'string' } }, required: ['productId'] } },
   { name: 'compare_products', description: 'Compare 2 to 4 real public product UUIDs using verified details. Missing specs remain unknown.',
@@ -74,8 +84,10 @@ export class ShoppingTools {
   constructor(chat) { this.chat = chat; }
   schemas() { return definitions; }
   async execute(name, input, context = {}) {
-    if (!definitions.some(tool => tool.name === name)) throw fail('UNKNOWN_TOOL', 'Công cụ không được phép.');
-    if (name === 'get_product_categories') {
+    const definition=definitions.find(tool=>tool.name===name);
+    if (!definition) throw fail('UNKNOWN_TOOL', 'Công cụ không được phép.');
+    validateToolInput(definition.input_schema,input);
+    if (name === 'get_product_categories'||name==='get_categories') {
       object(input, []);
       const response = await this.chat.remote(new URL('/api/v2/categories', this.chat.config.catalogUrl));
       let categories;
@@ -84,12 +96,17 @@ export class ShoppingTools {
       return { data: { categories }, sourceRefs: ['catalog:categories'] };
     }
     if (name === 'search_products') {
-      object(input, ['query','productType','categoryId','shopId','minPrice','maxPrice','brand','limit','sort']);
       // Server-owned conversation filters cannot be removed or widened by model tool arguments.
       const args = { ...input };
+      args.query=input.keyword??input.query??'';
+      args.minPrice=input.min_price??input.minPrice;args.maxPrice=input.max_price??input.maxPrice;
+      if(input.sort_by==='sold')throw fail('UNSUPPORTED_SORT','Catalog chưa có thống kê số lượng bán thực tế; chưa thể xác định sản phẩm bán chạy nhất. Có thể tìm theo giá, mới nhất hoặc đánh giá.');
+      if(input.sort_by){args.sort=input.sort_by==='price'?`price_${input.sort_order||'asc'}`:input.sort_by==='created_at'?'newest':input.sort_by==='rating'?'rating_desc':'relevance';
+        if(input.sort_order==='asc'&&['created_at','rating'].includes(input.sort_by))throw fail('UNSUPPORTED_SORT','Hiện chỉ hỗ trợ mới nhất hoặc đánh giá cao nhất.');}
       for (const key of ['query','productType','brand','minPrice','maxPrice','categoryId','shopId'])
         if (context.search?.[key] != null && context.search[key] !== '') args[key] = context.search[key];
-      const query = string(args.query, 2, 100), brand = args.brand == null ? '' : string(args.brand, 1, 80);
+      const query = string(args.query, 0, 100), brand = args.brand == null ? '' : string(args.brand, 1, 80);
+      if(query&&query.length<2)throw fail('INVALID_TOOL_INPUT','Từ khóa tìm kiếm cần ít nhất 2 ký tự.');
       const type = args.productType == null ? productType(query) || categoryType(query) || normalize(query) :
         productType(string(args.productType, 1, 80)) || categoryType(args.productType) || normalize(args.productType);
       if (args.categoryId != null) id(args.categoryId);
@@ -97,40 +114,74 @@ export class ShoppingTools {
       const minPrice = money(args.minPrice), maxPrice = money(args.maxPrice);
       if (minPrice != null && maxPrice != null && minPrice > maxPrice) throw fail('INVALID_TOOL_INPUT','Khoảng giá không hợp lệ.');
       const limit = args.limit == null ? 5 : args.limit;
-      if (!Number.isInteger(limit) || limit < 1 || limit > 5) throw fail('INVALID_TOOL_INPUT','Giới hạn kết quả không hợp lệ.');
-      if (args.sort != null && !['relevance','price_asc','newest'].includes(args.sort))
+      if (!Number.isInteger(limit) || limit < 1 || limit > 20) throw fail('INVALID_TOOL_INPUT','Giới hạn kết quả không hợp lệ.');
+      if (args.sort != null && !['relevance','price_asc','price_desc','newest','rating_desc'].includes(args.sort))
         throw fail('INVALID_TOOL_INPUT','Sắp xếp không hợp lệ.');
-      const categories = type ? (await this.execute('get_product_categories', {})).data.categories : [];
-      const category = matchingCategory(categories, type);
+      const categories = type||args.category ? (await this.execute('get_product_categories', {})).data.categories : [];
+      const category = args.category?categories.find(item=>[item.id,normalize(item.name),normalize(item.slug)].includes(normalize(args.category))||item.id===args.category):matchingCategory(categories, type);
+      if(args.category&&!category)throw fail('UNKNOWN_CATEGORY','Chưa xác định được danh mục này. Hãy dùng get_categories để lấy danh mục thực tế.');
       const scoped = args.categoryId || category?.id;
       const categoryIds = new Set(categories.filter(item => item.id === scoped || item.ancestors.includes(scoped)).map(item => item.id));
       if (scoped) categoryIds.add(scoped);
       // Browse the category when the query is only the product type: models named Galaxy/A-series
       // still qualify without requiring the literal words "điện thoại" in their title.
       const exactCategory = categories.find(item => item.id === scoped);
-      const categoryMatchesType = exactCategory && (productType(exactCategory.name) === type || normalize(exactCategory.name) === type);
-      const categoryBrowse = scoped && categoryMatchesType && normalize(query) === type;
+      const categoryMatchesType = exactCategory && (productType(exactCategory.name) === type || normalize(exactCategory.name) === type || categoryType(exactCategory.name) === type || categoryType(exactCategory.slug) === type);
+      const categoryBrowse = !query || scoped && categoryMatchesType && normalize(query) === type;
       const url = new URL(categoryBrowse ? '/api/v2/products' : '/api/v2/products/search', this.chat.config.catalogUrl);
       if (!categoryBrowse) url.searchParams.set('q', query);
       url.searchParams.set('limit', String(limit));
-      url.searchParams.set('inStock', 'true');
+      url.searchParams.set('inStock', String(args.filters?.inStock??true));
+      if(args.filters?.minRating!=null)url.searchParams.set('minRating',String(args.filters.minRating));
+      if(args.filters?.attributes)url.searchParams.set('attributes',JSON.stringify(args.filters.attributes));
       if (scoped) url.searchParams.set('categoryId', scoped);
       if (args.shopId) url.searchParams.set('shopId', args.shopId);
       if (minPrice != null) url.searchParams.set('minPrice', String(minPrice));
       if (maxPrice != null) url.searchParams.set('maxPrice', String(maxPrice));
       if (brand) url.searchParams.set('brand', brand);
       if (args.sort) url.searchParams.set('sort', args.sort);
-      const found = await this.chat.remote(url);
-      if (!Array.isArray(found.products)) throw invalidResult();
-      let products = found.products.slice(0, 50).map(item => ({ card: compact(item), raw: item }))
+      const filterProducts = found => {
+        if (!Array.isArray(found.products)) throw invalidResult();
+        return found.products.slice(0, 50).map(item => ({ card: compact(item), raw: item }))
         .filter(({ card, raw }) => sameProductType(card, type, categoryMatchesType && categoryIds.has(raw.categoryId)) && (!scoped || categoryIds.has(raw.categoryId)) &&
           (minPrice == null || card.priceMinor >= minPrice) && (maxPrice == null || card.priceMinor <= maxPrice) &&
-          (!brand || normalize(card.brand) === normalize(brand)) && card.inStock)
-        .map(({ card }) => card);
+          (!brand || normalize(card.brand) === normalize(brand)) && (args.filters?.inStock===false||card.inStock))
+          .map(({ card }) => card);
+      };
+      let found=await this.chat.remote(url),products = filterProducts(found);
+      let broadened = false;
+      // Retry equivalent wording and the verified category, preserving all customer filters.
+      // A failed keyword match is not evidence that the shop has no stock.
+      if (!products.length && !categoryBrowse) {
+        const alias = searchAliases(type).find(value => value !== query && normalize(value) === type) ||
+          searchAliases(type).find(value => value !== query);
+        const alternatives = [];
+        if (alias) {const synonym = new URL(url);synonym.searchParams.set('q',alias);alternatives.push(synonym);}
+        if (scoped) {const browse = new URL(url);browse.pathname='/api/v2/products';browse.searchParams.delete('q');browse.searchParams.set('limit','50');alternatives.push(browse);}
+        for (const alternative of alternatives.slice(0,2)) {
+          found=await this.chat.remote(alternative);products = filterProducts(found);
+          if (products.length) {broadened=true;break;}
+        }
+      }
       if (args.sort === 'price_asc') products.sort((a, b) => a.priceMinor - b.priceMinor);
       products = products.slice(0, limit);
-      return { data: { query, matchedCount: products.length, products: products.map(modelProduct) },
-        products, sourceRefs: products.map(item => `product:${item.id}`) };
+      const searchInput={keyword:query,...(scoped?{categoryId:scoped}:{}),...(brand?{brand}:{}),...(minPrice!=null?{minPrice}:{}),...(maxPrice!=null?{maxPrice}:{}),sort:args.sort||(query?'relevance':'newest'),limit,...(args.filters?{filters:args.filters}:{})};
+      return { data: { query, matchedCount: products.length,total:Number.isSafeInteger(found.total)?found.total:products.length, broadened,
+          ...(products.length?{}:{availability:'unverified',message:'Không có kết quả khớp truy vấn hiện tại; không đủ căn cứ kết luận shop không bán hoặc hết hàng. Có thể đổi cách tìm/danh mục và kiểm tra tiếp.'}),
+          scope:{wholeShop:!query&&!type&&!scoped&&!brand&&minPrice==null&&maxPrice==null&&!args.filters,availableOnly:args.filters?.inStock!==false,...searchInput},products:products.map(modelProduct) },
+        searchInput,products, sourceRefs: products.map(item => `product:${item.id}`) };
+    }
+    if(name==='check_inventory'){
+      const result=await this.execute('get_product_details',{productId:input.productId},context);
+      const variants=result.data.variants;
+      const variant=input.variantId?variants.find(item=>item.id===input.variantId):null;
+      if(input.variantId&&!variant)throw fail('VARIANT_NOT_FOUND','Không tìm thấy biến thể đang bán của sản phẩm này.');
+      return {...result,data:{productId:input.productId,name:result.data.name,stock:variant?variant.stock:result.data.stock,inStock:variant?variant.stock>0:result.data.inStock,variants}};
+    }
+    if(name==='get_cart'){
+      if(!context.user||!context.bearer)return {data:{loginRequired:true,message:'Vui lòng đăng nhập để xem giỏ hàng.'},sourceRefs:[]};
+      const cart=await this.chat.remote(new URL('/api/v2/cart',this.chat.config.orderUrl),{headers:{Authorization:context.bearer}});
+      return {data:{items:(cart.items||[]).slice(0,20).map(item=>({id:item.id,productId:item.productId,variantId:item.variantId,quantity:item.quantity})),message:'Giỏ hàng hiện tại; tổng tiền chính thức được tính tại checkout.'},sourceRefs:['cart:current']};
     }
     if (name === 'get_product_details') {
       const args = object(input, ['productId']); id(args.productId);
@@ -140,7 +191,7 @@ export class ShoppingTools {
       if (product.variants != null && !Array.isArray(product.variants)) throw invalidResult();
       const variants = (product.variants || []).filter(variant => variant?.status === 'active').slice(0, 8).map(variant => {
         if (!Number.isSafeInteger(variant.priceMinor) || variant.priceMinor < 0 || !Number.isSafeInteger(variant.stock) || variant.stock < 0) throw invalidResult();
-        return { attributes: attributes(variant.attributes), priceMinor: variant.priceMinor, stock: variant.stock };
+        return { ...(variant.id?{id:variant.id}:{}),attributes: attributes(variant.attributes, true), priceMinor: variant.priceMinor, stock: variant.stock };
       });
       const details = { ...modelProduct(card), description: redactPrivateData(String(product.description || '')).slice(0, 400),
         attributes: attributes(product.attributes), variants };

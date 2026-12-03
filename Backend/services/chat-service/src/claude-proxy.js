@@ -26,7 +26,7 @@ export class ClaudeProxy {
       throw new Error('CHAT_CLAUDE_BASE_URL must be an HTTPS origin');
     }
     if (!/^claude-haiku-[a-z0-9-]+$/.test(model)) throw new Error('CHAT_CLAUDE_MODEL must be a Haiku model');
-    if (!Number.isInteger(maxTokens) || maxTokens < 32 || maxTokens > 512) throw new Error('Invalid Claude output limit');
+    if (!Number.isInteger(maxTokens) || maxTokens < 32 || maxTokens > 2048) throw new Error('Invalid Claude output limit');
     if (!Number.isInteger(dailyLimit) || dailyLimit < 0 || dailyLimit > 1000) throw new Error('Invalid Claude daily limit');
     this.apiKey = apiKey;
     this.url = new URL('/v1/messages', url);
@@ -40,28 +40,35 @@ export class ClaudeProxy {
     this.outputTokens = 0;
   }
   eligible(text) { return typeof text === 'string' && !privateData.test(text); }
-  async createMessage({ messages, tools = [], maxTokens = this.maxTokens, system = SHOPPING_SYSTEM_PROMPT } = {}) {
+  async createMessage({ messages, tools = [], maxTokens = this.maxTokens, system = SHOPPING_SYSTEM_PROMPT,signal } = {}) {
     const day = new Date().toISOString().slice(0, 10);
     if (this.day !== day) { this.day = day; this.calls = 0; }
     if (this.calls >= this.dailyLimit) return null;
-    this.calls++;
     const payload = {
       model: this.model,
-      max_tokens: Math.min(Math.max(maxTokens, 32), 512),
+      max_tokens: Math.min(Math.max(maxTokens, 32), 2048),
       ...(this.model.startsWith('claude-haiku-5-5') ? { thinking: { type: 'disabled' } } : {}),
       system,
       messages,
-      ...(tools.length ? { tools, tool_choice: { type: 'auto', disable_parallel_tool_use: true } } : {}),
+      ...(tools.length ? { tools, tool_choice: { type: 'auto' } } : {}),
     };
     const started = performance.now();
     let response;
     try {
-      response = await this.fetcher(this.url, {
+      for(let attempt=0;attempt<2;attempt++){
+        if(this.calls>=this.dailyLimit)return null;
+        this.calls++;
+        response = await this.fetcher(this.url, {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'anthropic-version': '2023-06-01', 'x-api-key': this.apiKey },
         body: JSON.stringify(payload),
-        signal: AbortSignal.timeout(18_000),
+        signal: signal?AbortSignal.any([signal,AbortSignal.timeout(18_000)]):AbortSignal.timeout(18_000),
       });
+        // Retry only an explicit provider rejection, never an ambiguous network failure.
+        if(attempt||![429,503].includes(response.status)||this.calls>=this.dailyLimit)break;
+        await response.body?.cancel?.();
+        console.info('Claude proxy retry',{status:response.status,attempt:attempt+1});
+      }
     } catch (error) {
       console.warn('Claude proxy request failed', { model: this.model, reason: error.name,
         latencyMs: Math.round(performance.now() - started) });
@@ -80,10 +87,10 @@ export class ClaudeProxy {
     this.inputTokens += usage.inputTokens;
     this.outputTokens += usage.outputTokens;
     if (usage.inputTokens || usage.outputTokens) console.info('Claude proxy usage', {
-      model: data.model || this.model, stopReason: data.stop_reason || 'end_turn',
+      model: data.model || this.model, stopReason: data.stop_reason || 'invalid',
       inputTokens: usage.inputTokens, outputTokens: usage.outputTokens,
       latencyMs: Math.round(performance.now() - started) });
-    return { content: data.content, stopReason: data.stop_reason || 'end_turn',
+    return { content: data.content, stopReason: data.stop_reason || 'invalid',
       model: data.model || this.model, usage, latencyMs: Math.round(performance.now() - started) };
   }
   async replyDetailed(question, facts = '') {
@@ -91,6 +98,7 @@ export class ClaudeProxy {
     const result = await this.createMessage({ messages: [{ role: 'user',
       content: `Câu hỏi: ${question.slice(0, 300)}\nDữ liệu liên quan: ${facts.slice(0, 1600) || 'Không có dữ liệu cụ thể.'}` }] });
     if (!result) return null;
+    if(result.stopReason!=='end_turn')throw Object.assign(new Error('Claude response is incomplete'),{code:'INCOMPLETE_RESPONSE'});
     const answer = result.content.filter(block => block.type === 'text')
       .map(block => String(block.text || '')).join(' ').trim();
     if (!answer) throw new Error('Claude proxy returned an empty response');

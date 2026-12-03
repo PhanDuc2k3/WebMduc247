@@ -215,7 +215,9 @@ export async function startServer(){
     engagementUrl:env.CHAT_ENGAGEMENT_URL||'http://127.0.0.1:5105',
     inventoryToken:env.INVENTORY_INTERNAL_TOKEN,orderToken:env.CHAT_ORDER_TOKEN||'',
     intentUrl:env.CHAT_INTENT_URL||'',intentToken:env.CHAT_INTENT_TOKEN||'',
-    aiMode:env.CHAT_CLAUDE_MODE||'selective',ai});
+    aiMode:env.CHAT_CLAUDE_MODE||'selective',ai,
+    agentOptions:{maxTokens:Number(env.CHAT_AGENT_MAX_TOKENS||768),maxRounds:Number(env.CHAT_AGENT_MAX_ROUNDS||4),
+      maxToolCalls:Number(env.CHAT_AGENT_MAX_TOOL_CALLS||10),timeoutMs:Number(env.CHAT_AGENT_TIMEOUT_MS||45000)}});
   const storage=new ChatStorage(env);
   await storage.ensureBucket();
   const attachments=new AttachmentService(repo,storage,scannerFromEnv(env));

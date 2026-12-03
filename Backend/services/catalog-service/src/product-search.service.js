@@ -18,7 +18,7 @@ const bool = value => {
 
 export function parseProductSearchQuery(query = {}, requireQuery = false) {
   const allowed = ['q', 'search', 'page', 'limit', 'category', 'categoryId', 'store', 'shopId', 'brand',
-    'sort', 'minPrice', 'maxPrice', 'minRating', 'inStock', 'sale'];
+    'sort', 'minPrice', 'maxPrice', 'minRating', 'inStock', 'sale', 'attributes'];
   if (Object.keys(query).some(key => !allowed.includes(key)) || (query.q != null && query.search != null)) throw invalid();
   const input = query.q ?? query.search ?? '';
   if (typeof input !== 'string') throw invalid();
@@ -40,9 +40,14 @@ export function parseProductSearchQuery(query = {}, requireQuery = false) {
   const minRating = query.minRating == null ? 0 : Number(query.minRating);
   if (!Number.isFinite(minRating) || minRating < 0 || minRating > 5) throw invalid();
   const sort = query.sort ?? (search ? 'relevance' : 'newest');
-  if (!['relevance', 'newest', 'price_asc', 'price_desc'].includes(sort)) throw invalid();
+  if (!['relevance', 'newest', 'price_asc', 'price_desc', 'rating_desc'].includes(sort)) throw invalid();
+  let attributes=query.attributes??{};
+  if(typeof attributes==='string'){try{attributes=JSON.parse(attributes);}catch{throw invalid();}}
+  if(!attributes||typeof attributes!=='object'||Array.isArray(attributes)||Object.keys(attributes).length>6||
+    Object.entries(attributes).some(([key,values])=>!key.trim()||key.length>80||!Array.isArray(values)||!values.length||values.length>6||
+      values.some(value=>typeof value!=='string'||!value.trim()||value.length>80||/[\u0000-\u001f]/.test(value))))throw invalid();
   return { search, category, categoryId, store, shopId, brand: brand.trim(), minPrice, maxPrice, minRating,
-    inStock: bool(query.inStock), sale: bool(query.sale), sort,
+    inStock: bool(query.inStock), sale: bool(query.sale), sort, attributes,
     page: integer(query.page, 1, 1, 10000), limit: integer(query.limit, 12, 1, 50) };
 }
 

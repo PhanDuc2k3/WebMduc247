@@ -4,6 +4,8 @@
   "type": "module",
   "version": "0.1.0",
   "scripts": {
+    "agent:test": "node --test services/chat-service/tests/*.test.js services/catalog-service/tests/product-search.test.js",
+    "agent:test:live": "node --test services/chat-service/tests/agent-live.test.js",
     "kafka:test": "node --test packages/event-bus/event-bus.test.js",
     "kafka:test:local": "node --env-file=.env.development.local scripts/test-kafka.mjs",
     "kafka:measure": "node scripts/measure-demo.mjs",

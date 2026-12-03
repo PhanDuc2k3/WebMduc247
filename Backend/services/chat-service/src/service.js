@@ -43,12 +43,12 @@ export class ChatService {
   constructor(repo,config){
     this.repo=repo;this.config=config;this.ai=config.ai||null;this.buckets=new Map();
     this.tools=new ShoppingTools(this);
-    this.assistant=this.ai?.createMessage?new ShoppingAssistant(this.ai,this.tools):null;
+    this.assistant=this.ai?.createMessage?new ShoppingAssistant(this.ai,this.tools,config.agentOptions):null;
     this.botPending=new Map();this.botDone=new Map();this.botQueues=new Map();
   }
   async remote(url,options={}){
     let response;
-    try{response=await fetch(url,{...options,signal:AbortSignal.timeout(5000)});}
+    try{response=await fetch(url,{...options,signal:options.signal?AbortSignal.any([options.signal,AbortSignal.timeout(5000)]):AbortSignal.timeout(5000)});}
     catch{throw fail(503,'DEPENDENCY_UNAVAILABLE','Dịch vụ liên quan chưa sẵn sàng.');}
     const data=await response.json().catch(()=>({}));
     if(!response.ok)throw fail(response.status>=500?503:response.status,
@@ -219,7 +219,7 @@ export class ChatService {
     const history=this.repo.bot_messages.find?await this.repo.bot_messages.find({sessionId:session._id})
       .sort({createdAt:-1,_id:-1}).limit(12).toArray():[];
     const started=performance.now();
-    const result=await this.answer(text,user,{...input,history:history.reverse()},bearer);
+    const result=await this.answer(text,user,{...input,history:history.reverse(),memory:session.agentMemory},bearer);
     const metadata=result.metadata||{aiUsed:false,latencyMs:Math.round(performance.now()-started)};
     const now=new Date();
     const stored=await this.repo.bot_messages.insertMany([
@@ -227,9 +227,11 @@ export class ChatService {
         sourceRefs:[],createdAt:now,expiresAt:session.expiresAt},
       {sessionId:session._id,role:'bot',clientMessageId,requestHash,text:redactPrivateData(result.reply),
         sourceRefs:(result.sourceRefs||[]).filter(ref=>!ref.startsWith('order:')),
-        metadata,...(result.shoppingContext?{shoppingContext:result.shoppingContext}:{}),
+        metadata,...(result.shoppingContext?{shoppingContext:result.shoppingContext}:{}),...(result.agentMemory?{agentMemory:result.agentMemory}:{}),
         createdAt:new Date(now.getTime()+1),expiresAt:session.expiresAt},
     ]);
+    if(result.agentMemory&&this.repo.bot_sessions.updateOne)await this.repo.bot_sessions.updateOne({_id:session._id},{$set:{agentMemory:result.agentMemory}})
+      .catch(()=>console.warn('Shopping memory session cache unavailable; message memory retained'));
     return {sessionId:String(session._id),messageId:String(stored?.insertedIds?.[1]||randomUUID()),
       status:'complete',reply:result.reply,products:result.products||[],stores:result.stores||[],
       comparison:result.comparison||null,sourceRefs:result.sourceRefs||[],metadata,
@@ -253,12 +255,22 @@ export class ChatService {
   }
   async answer(text,user,input,bearer=''){
     const started=performance.now();
+    // The model chooses tools and wording first. Keyword-based logic below is an offline fallback only.
+    if(this.assistant&&this.config.aiMode!=='off'){
+      try{
+        const result=await this.assistant.respond({question:text,history:input?.history||[],memory:input?.memory,user,bearer});
+        if(result)return {...result,metadata:{...result.metadata,intent:'AGENT',latencyMs:Math.round(performance.now()-started)}};
+      }catch(error){console.warn('Shopping runtime unavailable',{reason:error.code||error.name});}
+      // No second paid classification/reply attempt after a provider failure or budget limit.
+      input={...input,offlineFallback:true};
+    }
     if(!input?.orderGroupId&&/đơn hàng|don hang|mã đơn|ma don|order/i.test(text)){
       const orderGroupId=text.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i)?.[0];
       if(orderGroupId)input={...input,orderGroupId};
     }
     const plan=input?.orderGroupId?{intent:'ORDER_SUPPORT'}:await understandRequest({text,
-      history:input?.history||[],ai:this.ai,enabled:this.config.aiMode!=='off'});
+      history:input?.history||[],ai:this.ai,enabled:!input?.offlineFallback&&this.config.aiMode!=='off'});
+    if(input?.offlineFallback)plan.unavailable=true;
     let result;
     try{result=await this.answerWithPlan(text,user,{...input,plan},bearer);}
     catch(error){

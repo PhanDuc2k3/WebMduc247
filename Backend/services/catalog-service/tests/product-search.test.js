@@ -15,6 +15,9 @@ test('search query validation and normalization', () => {
   assert.throws(() => parseProductSearchQuery({ q: 'abc', limit: '51' }, true), { code: 'INVALID_FILTER' });
   assert.throws(() => parseProductSearchQuery({ q: 'abc', sort: 'DROP TABLE' }, true), { code: 'INVALID_FILTER' });
   assert.throws(() => parseProductSearchQuery({ q: 'abc', categoryId: 'bad' }, true), { code: 'INVALID_FILTER' });
+  assert.equal(parseProductSearchQuery({sort:'rating_desc'}).sort,'rating_desc');
+  assert.deepEqual(parseProductSearchQuery({attributes:'{"Size":["L"]}'}).attributes,{Size:['L']});
+  for(const attributes of ['bad','[]','{"Size":"L"}','{"Size":[]}'])assert.throws(()=>parseProductSearchQuery({attributes}),{code:'INVALID_FILTER'});
 });
 
 test('PostgreSQL search matches, ranks, filters and paginates visible products',
@@ -53,6 +56,13 @@ test('PostgreSQL search matches, ranks, filters and paginates visible products',
         await client.query(`INSERT INTO catalog.product_variants(product_id,store_id,sku,price_minor,stock)
           VALUES ($1,$2,$3,$4,$5)`, [id, storeId, `SEARCH-${tag}-${index}`, item.price, item.stock]);
       }
+      await client.query(`UPDATE catalog.product_variants SET attributes_json='{"Size":"L","Color":"Black"}' WHERE sku=$1`,[`SEARCH-${tag}-0`]);
+      await client.query(`UPDATE catalog.product_variants SET attributes_json='{"Size":"M","Color":"White"}' WHERE sku=$1`,[`SEARCH-${tag}-1`]);
+      const ranked=await search.list({q:`Qzeta ${tag} iphone`,sort:'price_desc',limit:1},true);
+      assert.equal(ranked.products[0].priceMinor,600000);
+      const filtered=await search.list({q:`Qzeta ${tag} iphone`,sort:'price_desc',attributes:JSON.stringify({Size:['L'],Color:['Black']})},true);
+      assert.equal(filtered.products.length,1);assert.equal(filtered.products[0].priceMinor,500000);
+      assert.equal((await search.list({q:`Qzeta ${tag} iphone`,attributes:JSON.stringify({Size:['L'],Color:['White']})},true)).products.length,0);
       await client.query('UPDATE catalog.products SET brand=$1 WHERE name=$2',
         ['DemoBrand', `Qzeta ${tag} iPhone 15`]);
       const otherId = randomUUID();

@@ -1,19 +1,42 @@
-import { normalize } from './product-relevance.js';
-import { fallbackPlan } from './intent-understanding.js';
+import { normalize, shoppingText, productType, categoryType } from './product-relevance.js';
+import { fallbackPlan, productReferences, cheaperRequest } from './intent-understanding.js';
 
-export function catalogReply(products, comparison = null) {
-  if (comparison) return 'Mình đã lấy dữ liệu hiện tại để so sánh trong bảng bên dưới. Trường chưa có dữ liệu được ghi rõ để bạn cân nhắc.';
-  if (!products.length) return 'Mình chưa tìm thấy sản phẩm phù hợp trong Catalog hiện tại. Bạn có muốn đổi thương hiệu hoặc điều chỉnh ngân sách không?';
-  return `Mình tìm thấy ${products.length} sản phẩm phù hợp trong Catalog hiện tại. Bạn có thể xem giá và tình trạng hàng trên từng thẻ; thông tin được kiểm tra lại khi đặt mua.`;
+export function catalogReply(products, comparison = null, context = {}) {
+  if (comparison) return 'Mình đặt các mẫu cạnh nhau bên dưới để bạn dễ so sánh giá, thông số và tình trạng hàng.';
+  if (!products.length) return 'Mình chưa tìm thấy mẫu khớp yêu cầu sau khi kiểm tra từ khóa và danh mục liên quan. Điều này chưa có nghĩa là hết hàng. Bạn muốn xem danh mục khác hay đổi tiêu chí tìm kiếm?';
+  const price = Math.min(...products.map(product=>product.priceMinor)).toLocaleString('vi-VN');
+  if(context.broadened)return `Từ khóa ban đầu chưa khớp; mình tìm thêm trong nhóm sản phẩm liên quan và thấy ${products.length} lựa chọn bên dưới. Bạn xem có đúng kiểu mình cần không nhé.`;
+  if(context.plan?.productType==='thoi trang'){
+    const reply=`Có nhé! Mình tìm được ${products.length} mẫu thời trang đang còn hàng, giá từ ${price}₫. Bạn thích áo, quần hay muốn xem mẫu nào trước?`;
+    return context.previousReply===reply?`Đây là ${products.length} lựa chọn thời trang theo yêu cầu mới của bạn, giá từ ${price}₫. Bạn muốn mình xem kỹ mẫu số mấy?`:reply;
+  }
+  const reply = `Mình tìm được ${products.length} lựa chọn đang còn hàng, giá từ ${price}₫. Bạn thích mẫu nào để mình xem kỹ hơn?`;
+  return context.previousReply===reply?`Đây là ${products.length} mẫu khớp với yêu cầu mới của bạn. Bạn có thể nói “cái thứ 2” để mình xem chi tiết, hoặc “có mẫu nào rẻ hơn?” để tìm thêm.`:reply;
 }
 
 const suggestions = ['Tôi muốn mua điện thoại dưới 5 triệu', 'Tư vấn tai nghe cho học tập', 'Có voucher nào đang hoạt động?'];
 export async function answerShopping(chat, text, plan, input) {
   const history = input?.history || [];
   // Only the most recent result set is a referent for "these products".
-  const refs = history.filter(row => row.role === 'bot' && row.sourceRefs?.some(ref => ref.startsWith('product:'))).at(-1)?.sourceRefs || [];
+  const latest = history.filter(row => row.role === 'bot' && (row.shoppingContext || row.sourceRefs?.some(ref => ref.startsWith('product:')))).at(-1);
+  const refs = latest?.sourceRefs || [];
   const ids = [...new Set(refs.filter(ref => ref.startsWith('product:')).map(ref => ref.slice(8)))];
+  const positions=productReferences(text);
+  const selected=positions.map(position=>ids[position===-1?ids.length-1:position-1]);
+  if(positions.length&&selected.some(id=>!id))return {reply:ids.length?`Danh sách gần nhất có ${ids.length} sản phẩm. Bạn muốn xem mẫu số mấy?`:'Mình chưa có danh sách sản phẩm để đối chiếu. Bạn muốn tìm loại hàng nào?',sourceRefs:[]};
+  if(cheaperRequest(text)){
+    const referenceIds=selected.length?selected:ids;
+    if(!referenceIds.length)return {reply:'Bạn muốn tìm mẫu rẻ hơn sản phẩm nào? Gửi tên sản phẩm hoặc cho mình biết loại hàng bạn đang tìm nhé.',sourceRefs:[]};
+    const details=await Promise.all(referenceIds.slice(0,5).map(productId=>chat.tools.execute('get_product_details',{productId})));
+    const ceiling=Math.min(...details.map(result=>result.data.priceMinor))-1;
+    if(ceiling<0)return {reply:'Các mẫu vừa xem đã có giá 0₫, nên mình không thể tìm mức giá thấp hơn. Bạn muốn đổi tiêu chí nào khác?',sourceRefs:[]};
+    const type=plan.productType||productType(details[0].data.name)||categoryType(details[0].data.name);
+    if(!type)return {reply:'Bạn muốn tìm lựa chọn rẻ hơn thuộc loại sản phẩm nào?',sourceRefs:[]};
+    if(plan.minPrice!=null&&plan.minPrice>ceiling)return {reply:'Mức giá rẻ hơn đang thấp hơn giá tối thiểu bạn đã chọn. Bạn có muốn hạ mức giá tối thiểu không?',sourceRefs:[]};
+    Object.assign(plan,{intent:'PRODUCT_DISCOVERY',productType:type,query:type,cheap:true,maxPrice:Math.min(plan.maxPrice??ceiling,ceiling)});
+  }
   if (plan.intent === 'PRODUCT_COMPARISON') {
+    if(selected.length>=2)return chat.compareReply(text,[...new Set(selected)].slice(0,4));
     if (ids.length >= 2 && /cái nào|cai nao|hai mẫu|hai mau|các mẫu|cac mau|rẻ hơn|re hon|chúng|chung/i.test(text))
       return chat.compareReply(text, ids.slice(0, 4));
     const parts = text.replace(/^\s*so sánh\s*|^\s*so sanh\s*/i, '').split(/\s+(?:và|va|vs)\s+/i);
@@ -31,7 +54,7 @@ export async function answerShopping(chat, text, plan, input) {
   }
   if (plan.intent === 'PRODUCT_DETAIL') {
     const explicit = text.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i)?.[0];
-    const productId = explicit || (ids.length === 1 ? ids[0] : null);
+    const productId = explicit || selected[0] || (ids.length === 1 ? ids[0] : null);
     if (!productId) return { reply: 'Bạn muốn xem chi tiết mẫu nào? Hãy gửi tên chính xác hoặc liên kết sản phẩm.', sourceRefs: [] };
     const result = await chat.tools.execute('get_product_details', { productId });
     const product = result.data;
@@ -40,11 +63,10 @@ export async function answerShopping(chat, text, plan, input) {
   }
   if (plan.clarifyBudget) return { reply: 'Khoảng giá tối thiểu đang cao hơn mức tối đa. Bạn muốn tìm trong khoảng ngân sách nào?', sourceRefs: [] };
   const query = plan.query || plan.productType;
-  const n = normalize(text);
-  const barePurchase = /\b(muon mua|can mua|tim mua)\b/.test(n) && plan.minPrice == null && plan.maxPrice == null &&
-    !plan.brand && !plan.features?.length && !plan.needs?.length && !plan.cheap;
-  if (!query || query.length < 2 || barePurchase) return {
-    reply: query ? 'Bạn dự định chi khoảng bao nhiêu và ưu tiên nhu cầu nào: pin, chụp ảnh, học tập hay chơi game?' : 'Bạn muốn tìm loại sản phẩm nào và ngân sách khoảng bao nhiêu?',
+  const n = shoppingText(text);
+  const missingType = !plan.productType && /^(?:toi |minh )?(?:muon |can )?(?:tim |mua |tim mua )*(?:san pham|hang)?$/.test(n);
+  if (!query || query.length < 2 || missingType) return {
+    reply: 'Bạn đang muốn tìm loại sản phẩm nào? Nếu có ngân sách hoặc nhu cầu cụ thể, bạn nói thêm để mình chọn sát hơn nhé.',
     sourceRefs: [], suggestedQuestions: suggestions.slice(0, 2),
   };
   const type = plan.productType;
@@ -75,12 +97,13 @@ export async function answerShopping(chat, text, plan, input) {
       .sort((a, b) => b.score - a.score).map(({ product }) => product);
     result.sourceRefs = result.products.map(product => `product:${product.id}`);
   }
-  let reply = catalogReply(result.products);
+  let reply = catalogReply(result.products,null,{plan,broadened:result.data.broadened,previousReply:history.filter(row=>row.role==='bot').at(-1)?.text});
+  if(cheaperRequest(text))reply=result.products.length?`Mình tìm được ${result.products.length} mẫu có giá thấp hơn các lựa chọn vừa xem. Giá và tình trạng hàng nằm trên từng thẻ bên dưới nhé.`:'Mình chưa tìm thấy mẫu rẻ hơn trong cùng nhóm và các tiêu chí hiện tại. Bạn muốn bỏ giới hạn thương hiệu hay xem nhóm sản phẩm khác?';
   if (result.products.length && (plan.features?.length || plan.needs?.length))
     reply += ` Với ưu tiên ${[...(plan.features || []), ...(plan.needs || [])].join(', ')}, cần kiểm tra thông số thực tế từng mẫu; kết quả tìm kiếm chưa xác nhận tất cả tiêu chí này.`;
   return { reply, products: result.products, sourceRefs: result.sourceRefs,
     emptySearch: !result.products.length,
-    suggestedQuestions: result.products.length ? ['Cho tôi xem chi tiết sản phẩm'] : ['Cho tôi xem các danh mục sản phẩm'] };
+    suggestedQuestions: result.products.length ? ['Cho tôi xem cái thứ 1', 'Có mẫu nào rẻ hơn?'] : ['Cho tôi xem các danh mục sản phẩm'] };
 }
 
 export function knowledgeFallback(plan) {

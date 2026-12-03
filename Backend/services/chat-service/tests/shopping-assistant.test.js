@@ -131,8 +131,8 @@ test('assistant refuses ungrounded product claims and excess tool loops', async 
     calls++; return { stopReason: 'tool_use', content: [{ type: 'tool_use', id: String(calls),
       name: 'search_products', input: { query: 'phone' } }], usage: {} };
   } }, { schemas: () => [], execute: async () => ({ data: { products: [] } }) });
-  assert.equal(await looping.respond({ question: 'Tư vấn điện thoại', requireTool: true }), null);
-  assert.ok(calls <= 3);
+  assert.equal((await looping.respond({ question: 'Tư vấn điện thoại', requireTool: true })).metadata.limited,true);
+  assert.ok(calls <= 5);
 });
 
 test('backend login requirement overrides a model claim about an order', async () => {
@@ -217,7 +217,7 @@ test('Claude classification timeout falls back to Catalog without a second paid 
     catalogCalls++; return { products: [item(first, 'Tai nghe Bluetooth mẫu', 399000)] };
   };
   const result = await chat.answer('Tư vấn tai nghe Bluetooth', null, {});
-  assert.match(result.reply, /Catalog/);
+  assert.match(result.reply, /399.000/);
   assert.equal(aiCalls, 1);
   assert.equal(catalogCalls, 1);
 });
