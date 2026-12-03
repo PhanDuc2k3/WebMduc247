@@ -1,0 +1,21 @@
+FROM node:22-bookworm-slim AS frontend
+WORKDIR /app
+COPY Frontend/package.json Frontend/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY Frontend/ ./
+ARG PUBLIC_DOMAIN
+ENV VITE_IDENTITY_API_URL=https://identity.${PUBLIC_DOMAIN} \
+    VITE_CATALOG_API_URL=https://catalog.${PUBLIC_DOMAIN} \
+    VITE_ORDER_API_URL=https://order.${PUBLIC_DOMAIN} \
+    VITE_PAYMENT_API_URL=https://payment.${PUBLIC_DOMAIN} \
+    VITE_ENGAGEMENT_API_URL=https://engagement.${PUBLIC_DOMAIN} \
+    VITE_CHAT_API_URL=https://chat.${PUBLIC_DOMAIN} \
+    VITE_SOCKET_URL=https://chat.${PUBLIC_DOMAIN} \
+    VITE_API_BASE_URL=https://${PUBLIC_DOMAIN} \
+    VITE_API_URL=https://${PUBLIC_DOMAIN} \
+    VITE_USE_MOCK_DATA=false
+RUN npm run build
+
+FROM caddy:2-alpine
+COPY deploy/vps/Caddyfile /etc/caddy/Caddyfile
+COPY --from=frontend /app/dist /srv

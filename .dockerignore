@@ -1,0 +1,12 @@
+.git
+.tmp
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+**/.local-*
+**/*.log
+**/*.tar.gz
+user.md
+Chatbot
+websocket

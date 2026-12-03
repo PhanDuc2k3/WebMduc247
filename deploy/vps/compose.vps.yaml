@@ -1,0 +1,139 @@
+# Overlay paths are relative to Backend/docker-compose.yml, the first Compose file.
+x-node: &node
+  image: mduc247/backend-vps:local
+  restart: unless-stopped
+  init: true
+  mem_limit: 512m
+  healthcheck:
+    test: ['CMD', 'node', '-e', 'const net=require("node:net");const e=process.env;const p=e.IDENTITY_PORT||e.CATALOG_PORT||e.ORDER_PORT||e.PAYMENT_PORT||e.ENGAGEMENT_PORT||e.CHAT_PORT||5101;const s=net.connect(+p,"127.0.0.1",()=>{s.end();process.exit(0)});s.setTimeout(3000,()=>process.exit(1));s.on("error",()=>process.exit(1));']
+    interval: 10s
+    timeout: 5s
+    start_period: 60s
+    retries: 12
+  logging: &logs
+    driver: json-file
+    options: { max-size: '10m', max-file: '3' }
+
+services:
+  identity-mail:
+    profiles: !reset []
+    restart: unless-stopped
+    mem_limit: 128m
+    logging: *logs
+  identity-objects:
+    profiles: !reset []
+    # Build the same pinned MinIO source because its registry image was inaccessible.
+    image: mduc247/minio-demo:local
+    build:
+      context: ../deploy/vps
+      dockerfile: Dockerfile.minio
+    restart: unless-stopped
+    mem_limit: 2g
+    healthcheck:
+      test: ['CMD', 'curl', '-fsS', 'http://localhost:9000/minio/health/live']
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 12
+    logging: *logs
+  identity-scanner:
+    profiles: !reset []
+    restart: unless-stopped
+    mem_limit: 4g
+    volumes:
+      - clamav_data:/var/lib/clamav
+    logging: *logs
+  identity-db:
+    restart: unless-stopped
+    mem_limit: 1g
+    logging: *logs
+  chat-mongo:
+    restart: unless-stopped
+    mem_limit: 1g
+    command: ['mongod', '--wiredTigerCacheSizeGB', '0.5', '--bind_ip_all']
+    logging: *logs
+  kafka:
+    ports: !reset []
+    logging: *logs
+  identity-service:
+    <<: *node
+    ports: !reset []
+    environment:
+      IDENTITY_DATABASE_URL: postgresql://identity:${POSTGRES_PASSWORD}@identity-db:5432/${VPS_IDENTITY_DATABASE:-${VPS_POSTGRES_DATABASE:-identity}}
+    depends_on:
+      identity-objects: { condition: service_healthy }
+      identity-scanner: { condition: service_healthy }
+  catalog-service:
+    <<: *node
+    ports: !reset []
+    environment:
+      CATALOG_DATABASE_URL: postgresql://identity:${POSTGRES_PASSWORD}@identity-db:5432/${VPS_CATALOG_DATABASE:-${VPS_POSTGRES_DATABASE:-identity}}
+    depends_on:
+      identity-service: { condition: service_healthy }
+      identity-objects: { condition: service_healthy }
+  order-service:
+    <<: *node
+    ports: !reset []
+    environment:
+      ORDER_DATABASE_URL: postgresql://identity:${POSTGRES_PASSWORD}@identity-db:5432/${VPS_ORDER_DATABASE:-${VPS_POSTGRES_DATABASE:-identity}}
+    depends_on:
+      identity-service: { condition: service_healthy }
+      catalog-service: { condition: service_healthy }
+  payment-service:
+    <<: *node
+    ports: !reset []
+    environment:
+      PAYMENT_DATABASE_URL: postgresql://identity:${POSTGRES_PASSWORD}@identity-db:5432/${VPS_PAYMENT_DATABASE:-${VPS_POSTGRES_DATABASE:-identity}}
+    depends_on:
+      identity-service: { condition: service_healthy }
+      order-service: { condition: service_healthy }
+  engagement-service:
+    <<: *node
+    ports: !reset []
+    environment:
+      ENGAGEMENT_DATABASE_URL: postgresql://identity:${POSTGRES_PASSWORD}@identity-db:5432/${VPS_ENGAGEMENT_DATABASE:-${VPS_POSTGRES_DATABASE:-identity}}
+    depends_on:
+      identity-service: { condition: service_healthy }
+      catalog-service: { condition: service_healthy }
+      order-service: { condition: service_healthy }
+  chat-service:
+    <<: *node
+    ports: !reset []
+    environment:
+      S3_AUTO_CREATE_BUCKET: 'true'
+      CHAT_MONGO_URL: mongodb://${CHAT_MONGO_USER:-chatdev}:${CHAT_MONGO_PASSWORD}@chat-mongo:27017/${VPS_MONGO_DATABASE:-mduc247_chat}?authSource=admin
+    depends_on:
+      identity-service: { condition: service_healthy }
+      catalog-service: { condition: service_healthy }
+      order-service: { condition: service_healthy }
+      identity-objects: { condition: service_healthy }
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    mem_limit: 256m
+    command: ['redis-server', '--maxmemory', '128mb', '--maxmemory-policy', 'allkeys-lru', '--save', '', '--appendonly', 'no']
+    logging: *logs
+  web:
+    image: mduc247/web-vps:local
+    build:
+      context: ..
+      dockerfile: deploy/vps/Dockerfile.web
+      args:
+        PUBLIC_DOMAIN: ${PUBLIC_DOMAIN:?Set PUBLIC_DOMAIN}
+    restart: unless-stopped
+    mem_limit: 256m
+    environment:
+      PUBLIC_DOMAIN: ${PUBLIC_DOMAIN:?Set PUBLIC_DOMAIN}
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    logging: *logs
+
+volumes:
+  clamav_data:
+  caddy_data:
+  caddy_config:

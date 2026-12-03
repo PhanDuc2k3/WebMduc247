@@ -1,0 +1,46 @@
+{$PUBLIC_DOMAIN} {
+  encode zstd gzip
+  root * /srv
+  # V2 APIs are on their named subdomains. Do not turn legacy API calls into HTML.
+  handle /api/* {
+    respond "Legacy API is not deployed in this V2 stack" 404
+  }
+  handle {
+    try_files {path} /index.html
+    file_server
+  }
+}
+
+(api) {
+  @internal path /api/v2/internal /api/v2/internal/*
+  respond @internal 404
+}
+
+identity.{$PUBLIC_DOMAIN} {
+  import api
+  reverse_proxy identity-service:5101
+}
+catalog.{$PUBLIC_DOMAIN} {
+  import api
+  reverse_proxy catalog-service:5102
+}
+order.{$PUBLIC_DOMAIN} {
+  import api
+  reverse_proxy order-service:5103
+}
+payment.{$PUBLIC_DOMAIN} {
+  import api
+  reverse_proxy payment-service:5104
+}
+engagement.{$PUBLIC_DOMAIN} {
+  import api
+  reverse_proxy engagement-service:5105
+}
+chat.{$PUBLIC_DOMAIN} {
+  import api
+  reverse_proxy chat-service:5106
+}
+files.{$PUBLIC_DOMAIN} {
+  # Preserve S3 path/host/query for signed URLs. MinIO console port 9001 is private.
+  reverse_proxy identity-objects:9000
+}
