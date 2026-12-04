@@ -158,6 +158,7 @@ const engagement = spawn(process.execPath, ['node_modules/nodemon/bin/nodemon.js
 const chat = chatMongoAvailable ? spawn(process.execPath,
   ['node_modules/nodemon/bin/nodemon.js', '--config', 'nodemon.chat.json'],
   { cwd: root, env, stdio: 'inherit' }) : null;
+const gateway = spawn(process.execPath, ['apps/api-gateway/src/server.js'], { cwd: root, env, stdio: 'inherit' });
 nodemon.on('error', error => { console.error('Could not start nodemon:', error.message); process.exitCode = 1; });
 nodemon.on('exit', code => { process.exitCode = code ?? 0; });
 catalog.on('error', error => { console.error('Could not start catalog:', error.message); process.exitCode = 1; });
@@ -170,3 +171,5 @@ engagement.on('error', error => { console.error('Could not start engagement:', e
 engagement.on('exit', code => { process.exitCode = code ?? 0; });
 chat?.on('error', error => { console.error('Could not start Chat Service:', error.message); });
 chat?.on('exit', code => { if (code) console.error('Chat Service exited with code', code); });
+gateway.on('error', error => { console.error('Could not start API Gateway:', error.message); process.exitCode = 1; });
+gateway.on('exit', code => { if (code) process.exitCode = code; });

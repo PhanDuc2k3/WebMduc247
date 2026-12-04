@@ -6,10 +6,6 @@ info:
 servers:
   - url: http://localhost:5105/api/v2
     description: Engagement Service
-  - url: http://localhost:5103/api/v2
-    description: Order Service
-  - url: http://localhost:5102/api/v2
-    description: Catalog Service internal rating projection
 components:
   securitySchemes:
     bearerAuth:
@@ -157,6 +153,9 @@ paths:
       responses:
         '201': { description: Reply created }
   /orders/{id}/returns:
+    servers: &orderServers
+      - url: http://localhost:5103/api/v2
+        description: Order Service
     post:
       summary: Request return within seven days after delivery
       security: [{ bearerAuth: [] }]
@@ -171,6 +170,7 @@ paths:
         '201': { description: Return requested }
         '409': { description: Quantity or return window exceeded }
   /returns:
+    servers: *orderServers
     get:
       summary: Buyer return requests
       security: [{ bearerAuth: [] }]
@@ -179,6 +179,7 @@ paths:
       responses:
         '200': { description: Return list }
   /returns/{id}:
+    servers: *orderServers
     get:
       summary: Buyer or shop member reads return and private evidence metadata
       security: [{ bearerAuth: [] }]
@@ -187,6 +188,7 @@ paths:
       responses:
         '200': { description: Return detail and history }
   /returns/{id}/evidence:
+    servers: *orderServers
     post:
       summary: Upload private evidence; maximum six images per request, 2 MB each
       security: [{ bearerAuth: [] }]
@@ -201,6 +203,7 @@ paths:
       responses:
         '201': { description: Evidence stored after malware scan }
   /returns/{id}/ship:
+    servers: *orderServers
     post:
       summary: Buyer confirms return shipment after approval
       security: [{ bearerAuth: [] }]
@@ -213,6 +216,7 @@ paths:
       responses:
         '200': { description: Returning }
   /returns/{id}/close:
+    servers: *orderServers
     post:
       summary: Buyer closes a rejected or refunded request
       security: [{ bearerAuth: [] }]
@@ -225,6 +229,7 @@ paths:
       responses:
         '200': { description: Closed }
   /returns/{id}/evidence/{imageId}:
+    servers: *orderServers
     get:
       summary: Private evidence image for buyer or shop member
       security: [{ bearerAuth: [] }]
@@ -234,6 +239,7 @@ paths:
       responses:
         '200': { description: WebP image }
   /seller/stores/{storeId}/returns:
+    servers: *orderServers
     get:
       summary: Seller's shop return requests
       security: [{ bearerAuth: [] }]
@@ -243,6 +249,7 @@ paths:
       responses:
         '200': { description: Shop return list }
   /seller/returns/{id}/{action}:
+    servers: *orderServers
     post:
       summary: Seller reviews, approves, rejects or confirms receipt
       security: [{ bearerAuth: [] }]
@@ -256,6 +263,7 @@ paths:
       responses:
         '200': { description: Updated return state }
   /internal/payment/returns/{id}/refund-context:
+    servers: *orderServers
     get:
       summary: Payment checks that the return reached REFUND_PENDING
       parameters:
@@ -264,6 +272,9 @@ paths:
       responses:
         '200': { description: Return status and exact eligible amount }
   /inventory/products/{id}/rating-summary:
+    servers:
+      - url: http://localhost:5102/api/v2
+        description: Catalog Service internal rating projection
     post:
       summary: Engagement projects reconciled rating into Catalog
       parameters:

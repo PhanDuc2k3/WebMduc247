@@ -1,5 +1,21 @@
 name: backend-v2
 services:
+  api-gateway:
+    build:
+      context: .
+      dockerfile: apps/api-gateway/Dockerfile
+    environment:
+      API_GATEWAY_PORT: '5100'
+      OPENAPI_IDENTITY_ORIGIN: http://identity-service:5101
+      OPENAPI_CATALOG_ORIGIN: http://catalog-service:5102
+      OPENAPI_ORDER_ORIGIN: http://order-service:5103
+      OPENAPI_PAYMENT_ORIGIN: http://payment-service:5104
+      OPENAPI_ENGAGEMENT_ORIGIN: http://engagement-service:5105
+      OPENAPI_CHAT_ORIGIN: http://chat-service:5106
+    ports:
+      - "127.0.0.1:${API_GATEWAY_PORT:-5100}:5100"
+    command: ["npm", "run", "gateway:start"]
+
   identity-mail:
     image: axllent/mailpit:latest
     profiles: [dev]

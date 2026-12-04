@@ -7,6 +7,7 @@ import { loadConfig } from './config/env.js';
 import { IdentityRepository } from './models/identity.model.js';
 import { ProfileRepository } from './models/profile.model.js';
 import { createRequestHandler } from './routes/index.js';
+import { withOpenApi } from '../../../packages/openapi/index.js';
 import { IdentityService } from './services/identity.service.js';
 import { createMailQueue } from './services/mail-queue.service.js';
 import { ProfileService } from './services/profile.service.js';
@@ -57,7 +58,7 @@ const profileService = new ProfileService({
   phoneSender: createPhoneSender(config.phoneSender, transport),
   otpKey: createHmac('sha256', config.jwtSecret).update('phone-otp-v1').digest(),
 });
-const server = http.createServer(createRequestHandler(service, profileService, config));
+const server = http.createServer(withOpenApi('identity', createRequestHandler(service, profileService, config)));
 const userWorker=new UserAdminWorker(new UserAdminService(service,profileService,config));
 const runUserWorker=()=>userWorker.run().catch(()=>console.error('User administration worker failed'));
 void runUserWorker();const userTimer=setInterval(runUserWorker,30000);

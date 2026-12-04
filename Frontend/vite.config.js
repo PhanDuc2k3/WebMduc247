@@ -12,6 +12,7 @@ export default defineConfig({
                     index: "/index.html",
                     disableDotRule: true,
                     htmlAcceptHeaders: ["text/html", "application/xhtml+xml"],
+                    rewrites: [{ from: /^\/api-docs(?:\/|$)/, to: ({ request }) => request.url }],
                 }));
             },
         },
@@ -25,6 +26,7 @@ export default defineConfig({
         port: 5173,
         open: true,
         host: true,
+        proxy: { "^/api-docs(?:[/?]|$)": "http://127.0.0.1:5100" },
         // ❌ bỏ proxy /socket.io
     },
 });

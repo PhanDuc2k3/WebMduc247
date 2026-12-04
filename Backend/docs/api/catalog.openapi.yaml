@@ -94,7 +94,30 @@ paths:
         - { in: query, name: sort, schema: { type: string, enum: [relevance, newest, price_asc, price_desc, rating_desc] } }
         - { in: query, name: attributes, schema: { type: string }, description: 'JSON object mapping actual specification/variant attribute names to allowed string values; all attributes must match the same available variant.' }
       responses:
-        '200': { description: Stable page, total and products }
+        '200':
+          description: Stable page, total and products
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [products, page, limit, total, totalPages, hasNextPage]
+                properties:
+                  products:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string, format: uuid }
+                        name: { type: string }
+                        storeId: { type: string, format: uuid }
+                        priceMinor: { type: integer, description: Whole VND }
+                        currency: { type: string, const: VND }
+                        inStock: { type: boolean }
+                  page: { type: integer }
+                  limit: { type: integer }
+                  total: { type: integer }
+                  totalPages: { type: integer }
+                  hasNextPage: { type: boolean }
         '400': { description: INVALID_FILTER }
   /products/{id}:
     get:
@@ -141,11 +164,34 @@ paths:
         '200': { description: Full product }
     patch:
       security: [{ bearerAuth: [] }]
-      summary: Update title, description, brand or category
+      summary: Update product metadata and specifications
       parameters:
         - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              additionalProperties: false
+              properties:
+                title: { type: string, minLength: 3, maxLength: 200 }
+                description: { type: string, maxLength: 20000 }
+                brand: { type: [string, 'null'], maxLength: 120 }
+                categoryId: { type: [string, 'null'], format: uuid }
+                specifications: { type: object, description: Values must match the attribute schema of the selected category }
+            example: { title: Sample backpack }
       responses:
-        '200': { description: Updated product }
+        '200':
+          description: Updated product
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [product]
+                properties:
+                  product: { $ref: '#/components/schemas/Product' }
   /seller/products/{id}/duplicate:
     post:
       security: [{ bearerAuth: [] }]

@@ -1,6 +1,10 @@
 {$PUBLIC_DOMAIN} {
   encode zstd gzip
   root * /srv
+  @swagger path /api-docs /api-docs/*
+  handle @swagger {
+    reverse_proxy api-gateway:5100
+  }
   # V2 APIs are on their named subdomains. Do not turn legacy API calls into HTML.
   handle /api/* {
     respond "Legacy API is not deployed in this V2 stack" 404
@@ -12,7 +16,7 @@
 }
 
 (api) {
-  @internal path /api/v2/internal /api/v2/internal/*
+  @internal path /api/v2/internal /api/v2/internal/* /openapi.json
   respond @internal 404
 }
 

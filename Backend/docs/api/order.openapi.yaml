@@ -55,7 +55,11 @@ paths:
     delete:
       summary: Remove one owned cart line
       responses:
-        '200': { description: Updated cart }
+        '200':
+          description: Updated cart
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Cart' }
         '404': { description: Line does not belong to buyer }
   /cart/merge:
     post:
@@ -91,7 +95,7 @@ paths:
               required: [addressId, paymentMethod]
               properties:
                 addressId: { type: string, format: uuid }
-                paymentMethod: { type: string, enum: [COD, VNPAY, VIETQR], description: Online methods require Order and Payment provider configuration }
+                paymentMethod: { type: string, enum: [COD, VNPAY, VIETQR, WALLET], description: Online gateway methods require Order and Payment provider configuration }
                 itemIds:
                   type: array
                   items: { type: string, format: uuid }
@@ -111,20 +115,13 @@ paths:
         required: true
         content:
           application/json:
-            schema:
-              type: object
-              required: [quoteId, addressId, paymentMethod, idempotencyKey]
-              properties:
-                quoteId: { type: string, format: uuid }
-                addressId: { type: string, format: uuid }
-                paymentMethod: { type: string, enum: [COD, VNPAY, VIETQR] }
-                voucherCode: { type: string, minLength: 4, maxLength: 32 }
-                storeVoucherCode: { type: string, minLength: 4, maxLength: 32 }
-                platformVoucherCode: { type: string, minLength: 4, maxLength: 32 }
-                idempotencyKey: { type: string, minLength: 8, maxLength: 120 }
-                expectedTotalMinor: { type: integer, minimum: 0, description: Optional comparison only; never used to calculate totals }
+            schema: { $ref: '#/components/schemas/PlaceOrder' }
       responses:
-        '201': { description: Order group ID, PLACED shop order IDs and server calculated totals }
+        '201':
+          description: Order group ID, per-shop orders and server-calculated totals
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PlacedResult' }
         '409': { description: Stale quote, invalid line, changed total or idempotency conflict }
   /orders:
     post:
@@ -373,12 +370,12 @@ components:
       properties:
         quoteId: { type: string, format: uuid }
         addressId: { type: string, format: uuid }
-        paymentMethod: { type: string, enum: [COD, VNPAY, VIETQR] }
+        paymentMethod: { type: string, enum: [COD, VNPAY, VIETQR, WALLET] }
         voucherCode: { type: string, minLength: 4, maxLength: 32 }
         storeVoucherCode: { type: string, minLength: 4, maxLength: 32 }
         platformVoucherCode: { type: string, minLength: 4, maxLength: 32 }
         idempotencyKey: { type: string, minLength: 8, maxLength: 120 }
-        expectedTotalMinor: { type: integer, minimum: 0 }
+        expectedTotalMinor: { type: integer, minimum: 0, description: Optional comparison with the server-calculated total }
     OrderCommand:
       type: object
       required: [expectedVersion, idempotencyKey]
@@ -406,7 +403,7 @@ components:
         id: { type: string, format: uuid }
         status: { type: string }
         currency: { type: string, enum: [VND] }
-        paymentMethod: { type: string, enum: [COD, VNPAY, VIETQR] }
+        paymentMethod: { type: string, enum: [COD, VNPAY, VIETQR, WALLET] }
         paymentStatus: { type: string, enum: [UNPAID, PARTIALLY_PAID, PAID, FAILED, PARTIALLY_REFUNDED, REFUNDED] }
         grandTotalMinor: { type: integer }
         currentTotalMinor: { type: integer }
@@ -426,7 +423,7 @@ components:
           enum: [PENDING_INVENTORY, PENDING_PAYMENT, PLACED, CONFIRMED, PREPARING,
             READY_TO_SHIP, SHIPPING, DELIVERED, COMPLETED, CANCEL_PENDING, CANCELLED]
         version: { type: integer, minimum: 1 }
-        paymentMethod: { type: string, enum: [COD, VNPAY, VIETQR] }
+        paymentMethod: { type: string, enum: [COD, VNPAY, VIETQR, WALLET] }
         paymentStatus: { type: string, enum: [UNPAID, PAID, FAILED, REFUNDED] }
         refundedMinor: { type: integer, minimum: 0 }
         currency: { type: string, enum: [VND] }

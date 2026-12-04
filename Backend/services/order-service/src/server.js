@@ -1,4 +1,5 @@
 import http from 'node:http';
+import { withOpenApi } from '../../../packages/openapi/index.js';
 import { kafkaEnabled, closeEventPublisher } from '../../../packages/event-bus/index.js';
 import pg from 'pg';
 import { pathToFileURL } from 'node:url';
@@ -342,7 +343,7 @@ export function createHandler(orderService = service, orderLifecycle = lifecycle
   };
 }
 export function startServer() {
-  const server = http.createServer(createHandler());
+  const server = http.createServer(withOpenApi('order', createHandler()));
   server.listen(port,() => console.log('Order Service listening on ' + port));
   const timer = setInterval(() => service.reconcilePending().catch(()=>console.error('Order reconciliation failed:')),10000);
   const cancellationTimer = setInterval(() => lifecycle.reconcileCancellations().catch(()=>console.error('Cancellation reconciliation failed:')),10000);

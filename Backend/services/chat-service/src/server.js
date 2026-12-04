@@ -1,4 +1,5 @@
 import http from 'node:http';
+import { withOpenApi } from '../../../packages/openapi/index.js';
 import { kafkaEnabled, publishNotification, closeEventPublisher } from '../../../packages/event-bus/index.js';
 import { pathToFileURL } from 'node:url';
 import { timingSafeEqual } from 'node:crypto';
@@ -222,7 +223,7 @@ export async function startServer(){
   await storage.ensureBucket();
   const attachments=new AttachmentService(repo,storage,scannerFromEnv(env));
   let dispatch=()=>{};
-  const server=http.createServer((req,res)=>dispatch(req,res));
+  const server=http.createServer(withOpenApi('chat', (req,res)=>dispatch(req,res)));
   const io=new Server(server,{cors:{origin,methods:['GET','POST'],credentials:false},
     maxHttpBufferSize:32768,transports:['websocket','polling']});
   const {handler,deliver}=createHandler(chat,attachments,io);

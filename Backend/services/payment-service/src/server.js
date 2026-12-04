@@ -1,4 +1,5 @@
 import http from 'node:http';
+import { withOpenApi } from '../../../packages/openapi/index.js';
 import { kafkaEnabled, closeEventPublisher } from '../../../packages/event-bus/index.js';
 import pg from 'pg';
 import { timingSafeEqual } from 'node:crypto';
@@ -239,7 +240,7 @@ export function createHandler(payment=service) {
   };
 }
 export function startServer() {
-  const server=http.createServer(createHandler());
+  const server=http.createServer(withOpenApi('payment', createHandler()));
   server.listen(port,()=>console.log('Payment Service listening on '+port));
   let working=false;
   const timer=setInterval(()=>{

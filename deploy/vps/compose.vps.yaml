@@ -5,7 +5,7 @@ x-node: &node
   init: true
   mem_limit: 512m
   healthcheck:
-    test: ['CMD', 'node', '-e', 'const net=require("node:net");const e=process.env;const p=e.IDENTITY_PORT||e.CATALOG_PORT||e.ORDER_PORT||e.PAYMENT_PORT||e.ENGAGEMENT_PORT||e.CHAT_PORT||5101;const s=net.connect(+p,"127.0.0.1",()=>{s.end();process.exit(0)});s.setTimeout(3000,()=>process.exit(1));s.on("error",()=>process.exit(1));']
+    test: ['CMD', 'node', '-e', 'const net=require("node:net");const e=process.env;const p=e.IDENTITY_PORT||e.CATALOG_PORT||e.ORDER_PORT||e.PAYMENT_PORT||e.ENGAGEMENT_PORT||e.CHAT_PORT||e.API_GATEWAY_PORT||5101;const s=net.connect(+p,"127.0.0.1",()=>{s.end();process.exit(0)});s.setTimeout(3000,()=>process.exit(1));s.on("error",()=>process.exit(1));']
     interval: 10s
     timeout: 5s
     start_period: 60s
@@ -55,6 +55,11 @@ services:
   kafka:
     ports: !reset []
     logging: *logs
+  api-gateway:
+    <<: *node
+    ports: !reset []
+    environment:
+      OPENAPI_PUBLIC_DOMAIN: ${PUBLIC_DOMAIN:?Set PUBLIC_DOMAIN}
   identity-service:
     <<: *node
     ports: !reset []

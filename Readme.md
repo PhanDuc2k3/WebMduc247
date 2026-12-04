@@ -2,7 +2,7 @@
 
 MDUC247 là sàn thương mại điện tử đa cửa hàng với giao diện tiếng Việt. Người mua có thể đặt hàng từ nhiều cửa hàng trong một lần thanh toán. Hệ thống tạo một nhóm đơn cho người mua và tách thành từng đơn để mỗi cửa hàng xử lý độc lập.
 
-**[Chạy trên máy local](#chạy-trên-máy-local)** · **[Kiến trúc](#kiến-trúc)** · **[Kiểm thử](#kiểm-thử)** · **[Triển khai VPS](#triển-khai-vps-ubuntu)** · **[Tài liệu](#tài-liệu)**
+**[Chạy trên máy local](#chạy-trên-máy-local)** · **[Kiến trúc](#kiến-trúc)** · **[Swagger API](#swagger-api-documentation)** · **[Kiểm thử](#kiểm-thử)** · **[Triển khai VPS](#triển-khai-vps-ubuntu)** · **[Tài liệu](#tài-liệu)**
 
 ## Tính năng
 
@@ -18,6 +18,44 @@ Thanh toán hỗ trợ COD, Ví MDUC247, VNPay và VietQR theo cấu hình môi 
 
 Frontend dùng **React, TypeScript và Vite**. Backend V2 dùng **Node.js** theo mô hình npm workspaces. Frontend gọi REST API `/api/v2` của từng dịch vụ. Chat và thông báo dùng Socket.IO cho cập nhật thời gian thực. Kafka là tùy chọn vận chuyển sự kiện thông báo tới Engagement.
 
+### Sơ đồ Microservices
+
+```mermaid
+flowchart TB
+    Web["Trình duyệt · React SPA"]
+    Entry["REST /api/v2 và Socket.IO<br/>Local gọi từng dịch vụ · VPS qua Caddy"]
+    Web --> Entry
+    Web -->|Swagger /api-docs| Gateway["API Gateway · 5100"]
+
+    subgraph Backend["Backend V2 · Node.js"]
+        Identity["Identity · 5101"]
+        Catalog["Catalog · 5102"]
+        Order["Order · 5103"]
+        Payment["Payment · 5104"]
+        Engagement["Engagement · 5105"]
+        Chat["Chat · 5106"]
+        Order -->|Giá và giữ tồn| Catalog
+        Order -->|Voucher và Flash Sale| Engagement
+        Order <-->|Nhóm đơn và kết quả thanh toán| Payment
+    end
+
+    Entry --> Identity & Catalog & Order & Payment & Engagement & Chat
+    Gateway -->|Đọc /openapi.json của từng dịch vụ| Backend
+
+    Postgres[("PostgreSQL<br/>Schema theo dịch vụ")]
+    Mongo[("MongoDB<br/>Hội thoại và phiên chatbot")]
+    Storage[("S3 hoặc MinIO<br/>Ảnh và tệp đính kèm")]
+    Identity & Catalog & Order & Payment & Engagement --> Postgres
+    Chat --> Mongo
+    Identity & Catalog & Chat --> Storage
+
+    Events["Sự kiện thông báo<br/>Webhook hoặc Kafka"]
+    Identity & Order & Payment & Chat -.-> Events
+    Events -.->|Tiếp nhận và khử trùng lặp| Engagement
+```
+
+Đường nét đứt biểu thị luồng sự kiện thông báo. Các dịch vụ xác thực người dùng qua Identity và kiểm tra quyền trên tài nguyên do mình quản lý. Trong môi trường local, ảnh và tệp đính kèm có thể lưu vào thư mục phát triển nếu MinIO chưa chạy.
+
 | Dịch vụ | Cổng local | Dữ liệu | Trách nhiệm |
 | --- | ---: | --- | --- |
 | [Identity](Backend/services/identity-service) | `5101` | PostgreSQL | Xác thực, phiên, hồ sơ, địa chỉ và quyền quản trị |
@@ -30,6 +68,7 @@ Frontend dùng **React, TypeScript và Vite**. Backend V2 dùng **Node.js** theo
 ```text
 Frontend/                  Giao diện người mua, người bán và quản trị
 Backend/
+  apps/api-gateway/        Tổng hợp OpenAPI và phục vụ Swagger UI
   services/                Sáu dịch vụ API V2
   packages/                Hợp đồng dùng chung và vận chuyển sự kiện
   docs/api/                Đặc tả OpenAPI
@@ -72,10 +111,28 @@ Từ `Backend`, chuẩn bị cấu hình local và chạy các dịch vụ bằn
 
 ```sh
 npm run dev -- --check
-docker compose -p backend-v2-dev --env-file .env.development.local -f docker-compose.yml -f docker-compose.dev.yml -f compose.dev.yaml --profile dev up -d --build identity-service catalog-service order-service payment-service engagement-service chat-service identity-scanner identity-mail
+docker compose -p backend-v2-dev --env-file .env.development.local -f docker-compose.yml -f docker-compose.dev.yml -f compose.dev.yaml --profile dev up -d --build api-gateway identity-service catalog-service order-service payment-service engagement-service chat-service identity-scanner identity-mail
 ```
 
 Container chạy migration khi khởi động và dùng Nodemon theo dõi mã nguồn. Sau khi thêm migration, chạy migration hoặc khởi động lại dịch vụ liên quan. Để dùng Kafka cho thông báo, thêm `-f compose.kafka.yaml` ngay sau `-f compose.dev.yaml`. [Compose development](Backend/compose.dev.yaml) · [Overlay Kafka](Backend/compose.kafka.yaml)
+
+## Swagger API Documentation
+
+Mỗi dịch vụ công bố OpenAPI riêng tại `GET /openapi.json` trên cổng `5101`–`5106`. **API Gateway** đọc các đặc tả đó và hiển thị sáu nhóm **Identity, Catalog, Order, Payment, Engagement và Chat** tại [localhost:5100/api-docs](http://localhost:5100/api-docs). `npm run dev` trong `Backend` khởi động Gateway cùng các dịch vụ local. [Mã API Gateway](Backend/apps/api-gateway/src/server.js) · [Đặc tả OpenAPI nguồn](Backend/docs/api)
+
+| Method | Đường dẫn API | Dịch vụ và chức năng |
+| --- | --- | --- |
+| `POST` | `/api/v2/auth/login` | Identity cấp access token và đặt refresh cookie |
+| `GET` | `/api/v2/products` | Catalog trả sản phẩm công khai theo bộ lọc và phân trang |
+| `POST` | `/api/v2/checkout/place-order` | Order chốt đơn từ báo giá đã tạo ở bước checkout |
+| `PATCH` | `/api/v2/seller/products/{id}` | Catalog cập nhật thông tin sản phẩm của cửa hàng |
+| `DELETE` | `/api/v2/cart/items/{id}` | Order xóa một dòng trong giỏ của người mua |
+
+1. Để dùng **Try it out** ở local, chạy Vite và mở [localhost:5173/api-docs](http://localhost:5173/api-docs). Vite chuyển tiếp trang Swagger từ Gateway để trình duyệt dùng đúng `FRONTEND_ORIGIN`. Chọn **Catalog → GET /products → Try it out → Execute** để thử API công khai.
+2. Với API yêu cầu xác thực, gọi `POST /auth/login` trong nhóm **Identity** bằng tài khoản kiểm thử. Lấy `accessToken` từ phản hồi, chọn đúng nhóm API, rồi dán token vào **Authorize**. Các đường dẫn thực tế có tiền tố `/api/v2` từ URL máy chủ khai báo trong OpenAPI.
+3. Khi triển khai VPS theo cấu hình bên dưới, Caddy chuyển tiếp `https://mduc247.site/api-docs` tới API Gateway. Swagger dùng các subdomain HTTPS của từng dịch vụ theo `PUBLIC_DOMAIN`. Gateway lọc các đường dẫn nội bộ mà Caddy chặn. [Caddyfile](deploy/vps/Caddyfile) · [Compose VPS](deploy/vps/compose.vps.yaml)
+
+Khi cập nhật hợp đồng API, sửa YAML tương ứng trong `Backend/docs/api` và khởi động lại dịch vụ sở hữu API. Khi triển khai VPS, build lại image backend để đóng gói đặc tả mới. [Cấu hình Swagger UI](https://swagger.io/docs/open-source-tools/swagger-ui/usage/configuration/)
 
 ## Kiểm thử
 
@@ -84,6 +141,7 @@ Container chạy migration khi khởi động và dùng Nodemon theo dõi mã ng
 | `Frontend` | `npm run build` | Kiểm tra kiểu TypeScript và tạo bản build Vite |
 | `Backend` | `npm test --workspaces --if-present` | Chạy các bộ kiểm thử của từng dịch vụ |
 | `Backend` | `npm run agent:test` | Chatbot, tìm kiếm sản phẩm và Socket.IO chat |
+| `Backend` | `npm run gateway:test` | OpenAPI riêng của sáu dịch vụ và Swagger UI tại API Gateway |
 | `Backend` | `npm run kafka:test` | Gửi, nhận, thử lại và xử lý lỗi sự kiện Kafka |
 | `Backend` | `npm run identity:test:e2e` | Toàn bộ bộ kiểm thử HTTP trong `tests/e2e/` |
 
@@ -129,7 +187,7 @@ Khi stack Docker local đang chạy, dùng `node deploy/vps/export-local-data.mj
 
 | Chủ đề | Tài liệu |
 | --- | --- |
-| Backend, cấu hình và hợp đồng API | [Biến môi trường mẫu](Backend/.env.example) · [Đặc tả OpenAPI](Backend/docs/api) |
+| Backend, cấu hình và hợp đồng API | [Biến môi trường mẫu](Backend/.env.example) · [Swagger API](#swagger-api-documentation) · [Đặc tả OpenAPI](Backend/docs/api) |
 | Thanh toán và ví | [API Payment](Backend/docs/api/payment.openapi.yaml) · [Compose demo ví](Backend/compose.wallet-demo.yaml) · [Compose VNPay sandbox](Backend/compose.wallet-vnpay-sandbox.yaml) |
 | Quản trị sàn | [Vai trò và quyền](Backend/packages/contracts/admin-rbac.js) · [Trang quản trị](Frontend/src/pages/Admin) |
 | Chatbot và sự kiện | [API Chat](Backend/docs/api/chat.openapi.yaml) · [API Notification](Backend/docs/api/notification.openapi.yaml) · [Overlay Kafka](Backend/compose.kafka.yaml) |

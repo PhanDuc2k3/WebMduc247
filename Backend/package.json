@@ -3,6 +3,9 @@
   "private": true,
   "type": "module",
   "version": "0.1.0",
+  "scarfSettings": {
+    "enabled": false
+  },
   "scripts": {
     "agent:test": "node --test services/chat-service/tests/*.test.js services/catalog-service/tests/product-search.test.js",
     "agent:test:live": "node --test services/chat-service/tests/agent-live.test.js",
@@ -13,6 +16,8 @@
     "admin:basic:check": "node scripts/check-basic-admin.mjs",
     "dev": "node scripts/dev.mjs",
     "dev:stop": "node scripts/dev.mjs --stop",
+    "gateway:start": "npm --workspace @backend-v2/api-gateway run start",
+    "gateway:test": "npm --workspace @backend-v2/api-gateway run test",
     "dev:identity": "node --env-file=.env node_modules/nodemon/bin/nodemon.js --config nodemon.json",
     "identity:start": "npm --workspace @backend-v2/identity-service run start",
     "identity:test": "npm --workspace @backend-v2/identity-service run test",
@@ -63,6 +68,7 @@
     }
   },
   "dependencies": {
-    "kafkajs": "2.2.4"
+    "kafkajs": "2.2.4",
+    "yaml": "2.9.1"
   }
 }

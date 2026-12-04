@@ -3,7 +3,7 @@ info:
   title: User & Profile API
   version: 2.0.0
 servers:
-  - url: /api/v2
+  - url: http://localhost:5101/api/v2
 security:
   - bearerAuth: []
 components:

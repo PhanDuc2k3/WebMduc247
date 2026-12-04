@@ -1,4 +1,5 @@
 import http from 'node:http';
+import { withOpenApi } from '../../../packages/openapi/index.js';
 import { timingSafeEqual } from 'node:crypto';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -440,7 +441,7 @@ export async function startServer() {
   await pool.query("SELECT to_regclass('catalog.stores') AS stores").then(result => {
     if (!result.rows[0].stores) throw new Error('Catalog schema missing; run catalog:migrate first.');
   });
-  http.createServer(createHandler()).listen(port, () => console.log(`Catalog service listening on ${port}`));
+  http.createServer(withOpenApi('catalog', createHandler())).listen(port, () => console.log(`Catalog service listening on ${port}`));
   const timer = setInterval(() => syncMemberships().catch(()=>console.error('Catalog membership sync failed:')), 1000);
   let publishing = false;
   const eventTimer = setInterval(() => {

@@ -1,4 +1,5 @@
 import http from 'node:http';
+import { withOpenApi } from '../../../packages/openapi/index.js';
 import { startNotificationConsumer } from '../../../packages/event-bus/index.js';
 import pg from 'pg';
 import { timingSafeEqual } from 'node:crypto';
@@ -226,7 +227,7 @@ export function createHandler(promotion=service,reviewService=reviews,notifier=n
 }
 export async function startServer(){
   const eventConsumer=await startNotificationConsumer((...args)=>notifications.ingest(...args));
-  const server=http.createServer(createHandler());
+  const server=http.createServer(withOpenApi('engagement', createHandler()));
   notificationIo=new Server(server,{cors:{origin:frontendOrigin,methods:['GET','POST']},
     maxHttpBufferSize:32768});
   attachNotificationSockets(notificationIo,bearer=>service.identity(bearer));

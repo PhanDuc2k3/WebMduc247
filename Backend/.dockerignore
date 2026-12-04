@@ -7,7 +7,6 @@ node_modules
 **/.git
 services/identity-service/tests
 **/tests
-docs
 README.md
 .local-avatars
 .local-catalog-images

@@ -16,12 +16,27 @@ x-dev-source-mounts: &dev-source-mounts
     source: ./scripts/docker-dev.mjs
     target: /app/scripts/docker-dev.mjs
     read_only: true
+  - &openapi-mount
+    type: bind
+    source: ./docs/api
+    target: /app/docs/api
+    read_only: true
 
 x-dev-build: &dev-build
   context: .
   dockerfile: Dockerfile.dev
 
 services:
+  api-gateway:
+    build: *dev-build
+    image: mduc247/backend-v2-dev:local
+    volumes:
+      - *packages-mount
+      - type: bind
+        source: ./apps/api-gateway
+        target: /app/apps/api-gateway
+        read_only: true
+
   identity-service:
     build: *dev-build
     image: mduc247/backend-v2-dev:local
@@ -29,6 +44,7 @@ services:
       - *services-mount
       - *packages-mount
       - *runner-mount
+      - *openapi-mount
       - type: bind
         source: ./.local-avatars
         target: /app/.local-avatars
@@ -47,6 +63,7 @@ services:
       - *services-mount
       - *packages-mount
       - *runner-mount
+      - *openapi-mount
       - type: bind
         source: ./.local-catalog-images
         target: /app/.local-catalog-images
@@ -90,6 +107,7 @@ services:
       - *services-mount
       - *packages-mount
       - *runner-mount
+      - *openapi-mount
       - type: bind
         source: ./.local-chat-files
         target: /app/.local-chat-files
