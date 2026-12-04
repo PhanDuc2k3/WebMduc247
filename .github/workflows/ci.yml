@@ -1,0 +1,162 @@
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Lint and type check
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: Frontend
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: Frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint -- --pass-on-unpruned-suppressions
+      - run: npm run typecheck
+
+  unit:
+    name: Unit tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            Backend/package-lock.json
+            Frontend/package-lock.json
+      - name: Backend workspaces and event bus
+        working-directory: Backend
+        run: |
+          npm ci --no-audit --no-fund
+          npm test --workspaces --if-present
+          npm run kafka:test
+      - name: Frontend
+        working-directory: Frontend
+        run: |
+          npm ci --no-audit --no-fund
+          node --test
+      - name: VPS migration plan
+        run: node --test deploy/vps/migration-plan.test.mjs
+
+  integration:
+    name: PostgreSQL and MongoDB integration
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci-postgres-only
+          POSTGRES_DB: mduc247_ci_test
+        ports:
+          - '5432:5432'
+        options: >-
+          --health-cmd "pg_isready -U ci -d mduc247_ci_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 12
+      mongo:
+        image: mongo:7
+        ports:
+          - '27017:27017'
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'quit(db.adminCommand({ping:1}).ok ? 0 : 1)'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      NODE_ENV: test
+      CI_POSTGRES_URL: postgresql://ci:ci-postgres-only@127.0.0.1:5432/mduc247_ci_test
+      CI_MONGO_URL: mongodb://127.0.0.1:27017/mduc247_ci_test
+      ORDER_PAYMENT_TOKEN: ci-order-payment-token
+      PAYMENT_INTERNAL_TOKEN: ci-payment-internal-token
+      PAYMENT_SETTLEMENT_TOKEN: ci-payment-settlement-token
+    defaults:
+      run:
+        working-directory: Backend
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: Backend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Apply migrations to the test database
+        run: |
+          export IDENTITY_DATABASE_URL="$CI_POSTGRES_URL"
+          export CATALOG_DATABASE_URL="$CI_POSTGRES_URL"
+          export ORDER_DATABASE_URL="$CI_POSTGRES_URL"
+          export PAYMENT_DATABASE_URL="$CI_POSTGRES_URL"
+          export ENGAGEMENT_DATABASE_URL="$CI_POSTGRES_URL"
+          npm run identity:migrate
+          npm run catalog:migrate
+          npm run order:migrate
+          npm run payment:migrate
+          npm run engagement:migrate
+      - name: Run database and HTTP integration suites
+        run: |
+          export IDENTITY_TEST_DATABASE_URL="$CI_POSTGRES_URL"
+          export CATALOG_TEST_DATABASE_URL="$CI_POSTGRES_URL"
+          export REVIEW_RETURN_TEST_DATABASE_URL="$CI_POSTGRES_URL"
+          export PAYMENT_DATABASE_URL="$CI_POSTGRES_URL"
+          export SELLER_BALANCE_TEST_DATABASE_URL="$CI_POSTGRES_URL"
+          export BUYER_WALLET_TEST_DATABASE_URL="$CI_POSTGRES_URL"
+          export NOTIFICATION_TEST_DATABASE_URL="$CI_POSTGRES_URL"
+          export CHAT_TEST_MONGO_URL="$CI_MONGO_URL"
+          export CHAT_MONGO_URL="$CI_MONGO_URL"
+          export CHAT_AGENT_MONGO_TEST=true
+          node --test --test-concurrency=1 \
+            services/identity-service/tests/pg.integration.test.js \
+            services/catalog-service/tests/catalog.integration.test.js \
+            services/catalog-service/tests/inventory.integration.test.js \
+            services/catalog-service/tests/store.integration.test.js \
+            services/catalog-service/tests/product-search.test.js \
+            tests/e2e/review-return.integration.test.js \
+            services/payment-service/tests/seller-balances.test.js \
+            services/payment-service/tests/buyer-wallet.test.js \
+            services/engagement-service/tests/notification.integration.test.js \
+            services/engagement-service/tests/notification.http.test.js \
+            services/chat-service/tests/mongo.integration.test.js \
+            services/chat-service/tests/agent-memory.integration.test.js
+
+  images:
+    name: Build Docker images
+    needs: [quality, unit, integration]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Backend image
+        run: docker build --file Backend/services/identity-service/Dockerfile --tag webmduc247-backend:ci Backend
+      - name: API Gateway image
+        run: docker build --file Backend/apps/api-gateway/Dockerfile --tag webmduc247-gateway:ci Backend
+      - name: Web image
+        run: docker build --file deploy/vps/Dockerfile.web --build-arg PUBLIC_DOMAIN=ci.example.test --tag webmduc247-web:ci .
+      - name: Validate Caddy configuration
+        run: docker run --rm --env PUBLIC_DOMAIN=ci.example.test --entrypoint caddy webmduc247-web:ci validate --config /etc/caddy/Caddyfile --adapter caddyfile

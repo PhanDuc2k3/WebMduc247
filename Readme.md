@@ -147,6 +147,19 @@ Khi cập nhật hợp đồng API, sửa YAML tương ứng trong `Backend/docs
 
 Các bài tích hợp cần API, cơ sở dữ liệu kiểm thử và biến môi trường tương ứng. Kiểm thử trình duyệt dùng Edge và dữ liệu API mô phỏng. Xem các lệnh trong [Frontend/package.json](Frontend/package.json) và [Backend/package.json](Backend/package.json).
 
+### GitHub Actions
+
+CI chạy khi push lên nhánh hoặc cập nhật pull request. [Workflow CI](.github/workflows/ci.yml)
+
+| Kiểm tra | Nội dung |
+| --- | --- |
+| Lint và type check | ESLint và TypeScript trên frontend. Baseline ghi nhận lỗi lint tồn đọng theo file và quy tắc để CI chặn lỗi phát sinh. [Baseline ESLint](Frontend/eslint-suppressions.json) |
+| Unit test | Các workspace backend, Kafka event bus, test frontend và kiểm tra kế hoạch chuyển dữ liệu VPS |
+| Integration test | PostgreSQL 17 và MongoDB 7 tạm trong runner. Chạy migration và kiểm thử dữ liệu, HTTP thông báo, thanh toán, tìm kiếm và bộ nhớ chat |
+| Docker build | Sau khi các bước kiểm tra đạt, build image Backend, API Gateway và Web rồi kiểm tra Caddyfile trong image Web |
+
+Khi sửa lỗi lint cũ, có thể chạy `npm run lint -- --prune-suppressions` từ `Frontend` để cập nhật baseline. Quy trình phát hành lên VPS dùng các bước triển khai bên dưới.
+
 ## Triển khai VPS Ubuntu
 
 Stack VPS dùng Docker Compose **v2.24 trở lên** và Caddy. Trỏ DNS của domain và các subdomain `identity`, `catalog`, `order`, `payment`, `engagement`, `chat`, `files` tới VPS. Caddy cấp HTTPS khi DNS đúng và cổng TCP `80`/`443` truy cập được. Database, Kafka và Redis chạy trong mạng Docker. [Caddyfile](deploy/vps/Caddyfile) · [Compose VPS](deploy/vps/compose.vps.yaml)
