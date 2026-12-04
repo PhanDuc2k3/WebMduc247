@@ -26,7 +26,7 @@ const FeaturedProduct = ({ storeId }) => {
         const fetchProducts = async () => {
             try {
                 const res = await productApi.getProductsByStore(storeId);
-                let productsData = res.data || [];
+                const productsData = res.data || [];
                 // Sắp xếp theo số lượt bán giảm dần
                 productsData.sort((a, b) => (b.soldCount || 0) - (a.soldCount || 0));
                 setProducts(productsData);

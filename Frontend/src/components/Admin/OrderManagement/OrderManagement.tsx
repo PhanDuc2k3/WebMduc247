@@ -107,7 +107,7 @@ const fetchOrders = useCallback(async (showLoading = true) => {
 
   // Sắp xếp và lọc orders
   const filteredAndSortedOrders = useMemo(() => {
-    let filtered = orders.filter(order => {
+    const filtered = orders.filter(order => {
       const customer = order.userInfo || order.customer;
       return (
         order.orderCode?.toLowerCase().includes(searchTerm.toLowerCase()) ||

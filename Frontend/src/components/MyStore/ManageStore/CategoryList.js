@@ -1,7 +1,7 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import React, { useState } from "react";
 import ConfirmDialog from "../../ui/ConfirmDialog";
-const CategoryList = ({ categories, newCategoryName, setNewCategoryName, selectedCategory, setSelectedCategory, handleAddCategory, handleEditCategory, handleDeleteCategory, }) => {
+const CategoryList = ({ categories, newCategoryName, setNewCategoryName, setSelectedCategory, handleAddCategory, handleEditCategory, handleDeleteCategory, }) => {
     // Local state để lưu tạm tên khi sửa
     const [editingNames, setEditingNames] = useState({});
     const [deleteConfirm, setDeleteConfirm] = useState({ open: false, category: null });

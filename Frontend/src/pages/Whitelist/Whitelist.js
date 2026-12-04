@@ -29,10 +29,6 @@ const Whitelist = () => {
             setLoading(false);
         }
     };
-    const handleRemoveFavorite = () => {
-        // Refetch after removing
-        fetchFavorites();
-    };
     const getImageUrl = (img) => {
         if (!img)
             return "/no-image.png";

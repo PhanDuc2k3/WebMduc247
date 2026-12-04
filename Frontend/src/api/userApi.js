@@ -21,13 +21,10 @@ const userApi = {
             headers: { "Content-Type": "multipart/form-data" },
         });
     },
-    // Người dùng gửi yêu cầu mở cửa hàng (seller request)
-    // Người dùng gửi yêu cầu mở cửa hàng (seller request)
-    requestSeller: (formData) => {
-        return axiosClient.post("/api/users/seller-request", formData, {
-            headers: { "Content-Type": "multipart/form-data" },
-        });
-    },
+    // Người dùng gửi yêu cầu mở cửa hàng
+    requestSeller: (formData) => axiosClient.post("/api/users/seller-request", formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+    }),
     // Admin: lấy danh sách tất cả yêu cầu mở cửa hàng
     getAllSellerRequests: () => axiosClient.get("/api/users/seller-requests"),
     // Admin: phê duyệt hoặc từ chối yêu cầu mở cửa hàng

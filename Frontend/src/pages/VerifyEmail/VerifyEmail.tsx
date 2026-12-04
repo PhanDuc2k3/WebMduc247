@@ -52,7 +52,7 @@ const VerifyEmail: React.FC = () => {
               toast.success(res.data.message || "Đã gửi mã xác thực mới. Vui lòng kiểm tra email.", {
                 containerId: "general-toast",
               });
-            } catch (err: any) {
+            } catch {
               // Interceptor đã tự động hiển thị toast cho các lỗi
               // Xóa flag và reset countdown nếu gửi thất bại để có thể thử lại
               sessionStorage.removeItem(autoResentKey);
@@ -129,7 +129,7 @@ const VerifyEmail: React.FC = () => {
           navigate("/login");
         },
       });
-    } catch (err: any) {
+    } catch {
       // Interceptor đã tự động hiển thị toast cho các lỗi
       // Không cần hiển thị lại toast ở đây để tránh trùng lặp
     } finally {
@@ -155,7 +155,7 @@ const VerifyEmail: React.FC = () => {
       const countdownKey = `countdown_${email}`;
       sessionStorage.setItem(countdownKey, "60");
       setCountdown(60); // 60 giây countdown
-    } catch (err: any) {
+    } catch {
       // Interceptor đã tự động hiển thị toast cho các lỗi
       // Không cần hiển thị lại toast ở đây
     } finally {

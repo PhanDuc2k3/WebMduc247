@@ -4,7 +4,7 @@ import { Mail, Lock, MapPin, X } from "lucide-react";
 import userApi from "../../../api/userApi";
 import { toast } from "react-toastify";
 import Address from "../../Payment/Adress/Address";
-const ProfileSettings = ({ onChangePassword, user, onUserUpdate }) => {
+const ProfileSettings = ({ onChangePassword, user }) => {
     const [emailNotifications, setEmailNotifications] = useState(true);
     const [loadingEmailNotif, setLoadingEmailNotif] = useState(false);
     const [showAddressManagement, setShowAddressManagement] = useState(false);

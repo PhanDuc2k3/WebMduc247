@@ -40,12 +40,6 @@ const formatStatus = (status: string | undefined, isVerified: boolean | undefine
   // Mặc định nếu không có thông tin
   return "Chưa xác minh";
 };
-interface Order {
-  _id: string;
-  orderCode?: string;
-  status?: string;
-  statusHistory?: { status: string; timestamp: string | number }[];
-}
 
 interface User {
   _id: string;
@@ -57,16 +51,6 @@ interface User {
   status?: string;
   isVerified?: boolean;
 }
-const getLatestStatus = (order: Order & { statusHistory?: { status: string; timestamp: string | number }[] }) => {
-  if (order.statusHistory && order.statusHistory.length > 0) {
-    // Sắp xếp giảm dần theo timestamp
-    const sorted = [...order.statusHistory].sort(
-      (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
-    );
-    return sorted[0].status.toLowerCase();
-  }
-  return (order.status || 'pending').toLowerCase();
-};
 
 const UserManagement: React.FC = () => {
   // HOOKS
@@ -113,7 +97,7 @@ const UserManagement: React.FC = () => {
   }, []);
 
   const filteredAndSortedUsers = useMemo(() => {
-    let filtered = users.filter(user =>
+    const filtered = users.filter(user =>
       user.fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
       user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
       user.role.toLowerCase().includes(searchTerm.toLowerCase())

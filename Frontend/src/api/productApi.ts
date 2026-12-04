@@ -1,5 +1,4 @@
 import axiosClient from "./axiosClient";
-import type { ProductType } from "../types/product";
 
 const productApi = {
   // 🟢 Tạo sản phẩm mới
@@ -9,7 +8,7 @@ const productApi = {
     }),
 
   // 🟡 Lấy danh sách sản phẩm (phân trang, lọc, sắp xếp)
-  getProducts: (params?: Record<string, any>) =>
+  getProducts: (params?: Record<string, unknown>) =>
     axiosClient.get("/api/products", { params }),
 
   // ⭐ Lấy sản phẩm nổi bật

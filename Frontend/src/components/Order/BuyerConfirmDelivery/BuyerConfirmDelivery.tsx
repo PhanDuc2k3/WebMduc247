@@ -21,7 +21,7 @@ const BuyerConfirmDelivery: React.FC<BuyerConfirmDeliveryProps> = ({ orderId, on
     setShowConfirm(false);
     setLoading(true);
     try {
-      const response = await orderApi.confirmDelivery(orderId);
+      await orderApi.confirmDelivery(orderId);
       toast.success(
         <div className="flex items-center gap-2">
           <CheckCircle className="text-green-500" size={18} />

@@ -16,6 +16,8 @@
     usageLimit?: number;
     usedCount?: number;
     isActive?: boolean;
+    global?: boolean;
+    categories?: string[];
     createdBy?: string;
     createdAt?: string;
     updatedAt?: string;

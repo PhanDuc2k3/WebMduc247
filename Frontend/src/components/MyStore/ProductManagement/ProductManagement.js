@@ -52,11 +52,6 @@ const ProductManagement = () => {
     useEffect(() => {
         fetchProducts();
     }, []);
-    // 🔹 Thêm / sửa sản phẩm
-    const handleAddOrUpdateProduct = async (newProduct, isEdit) => {
-        // ✅ Tự động refresh danh sách sau khi thêm/sửa thành công
-        await fetchProducts();
-    };
     // 🔹 Mở popup sửa
     const handleEditClick = (product) => {
         setEditProduct(product);
@@ -124,9 +119,8 @@ const ProductManagement = () => {
     return (_jsxs("div", { className: "space-y-4 sm:space-y-6 animate-fade-in-up", children: [showPopup && (_jsx(AddProductPopup, { open: showPopup, onClose: () => {
                     setShowPopup(false);
                     setEditProduct(null);
-                }, onSubmit: async (newProduct) => {
-                    const isEdit = Boolean(editProduct?._id);
-                    await handleAddOrUpdateProduct(newProduct, isEdit);
+                }, onSubmit: async () => {
+                    await fetchProducts();
                     setShowPopup(false);
                     setEditProduct(null);
                 }, editProduct: editProduct })), _jsx(ConfirmDialog, { open: confirmDialog.open, onClose: () => setConfirmDialog((prev) => ({ ...prev, open: false })), onConfirm: confirmDialog.onConfirm, title: confirmDialog.title, message: confirmDialog.message, type: confirmDialog.type, loading: confirmDialog.loading, confirmText: confirmDialog.type === "danger" ? "Xóa" : "Xác nhận" }), _jsxs("div", { className: "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6", children: [_jsx(StatBox, { title: "T\u1ED5ng s\u1EA3n ph\u1EA9m", value: products.length.toString(), percent: "+0%", icon: _jsx(Package, { className: "w-5 h-5 sm:w-6 sm:h-6" }), color: "from-blue-500 to-cyan-600" }), _jsx(StatBox, { title: "T\u1ED3n kho th\u1EA5p", value: products.filter((p) => p.quantity < 15).length.toString(), percent: "-5%", icon: _jsx(Warehouse, { className: "w-5 h-5 sm:w-6 sm:h-6" }), color: "from-orange-500 to-red-600" }), _jsx(StatBox, { title: "T\u1ED5ng \u0111\u00E3 b\u00E1n", value: products.reduce((sum, p) => sum + (p.soldCount || 0), 0).toString(), percent: "+12%", icon: _jsx(TrendingUp, { className: "w-5 h-5 sm:w-6 sm:h-6" }), color: "from-green-500 to-emerald-600" }), _jsx(StatBox, { title: "T\u1ED5ng l\u01B0\u1EE3t xem", value: products.reduce((sum, p) => sum + (p.viewsCount || 0), 0).toString(), percent: "+8%", icon: _jsx(Eye, { className: "w-5 h-5 sm:w-6 sm:h-6" }), color: "from-purple-500 to-pink-600" })] }), _jsxs("div", { className: "flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4", children: [_jsxs("div", { className: "relative w-full sm:max-w-md", children: [_jsx("div", { className: "absolute inset-0 bg-gradient-to-r from-blue-500/10 to-purple-500/10 rounded-xl blur-sm opacity-0 focus-within:opacity-100 transition-opacity duration-300" }), _jsx("input", { type: "text", placeholder: "T\u00ECm ki\u1EBFm s\u1EA3n ph\u1EA9m...", className: "relative w-full px-4 sm:px-5 py-2.5 sm:py-3 pl-10 sm:pl-12 text-sm sm:text-base border-2 border-gray-200 rounded-lg sm:rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none bg-white transition-all duration-300" }), _jsx(Search, { className: "absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4 sm:w-5 sm:h-5" })] }), _jsxs("button", { onClick: () => {

@@ -48,7 +48,7 @@ const VerifyEmail = () => {
                                 containerId: "general-toast",
                             });
                         }
-                        catch (err) {
+                        catch {
                             // Interceptor đã tự động hiển thị toast cho các lỗi
                             // Xóa flag và reset countdown nếu gửi thất bại để có thể thử lại
                             sessionStorage.removeItem(autoResentKey);
@@ -124,7 +124,7 @@ const VerifyEmail = () => {
                 },
             });
         }
-        catch (err) {
+        catch {
             // Interceptor đã tự động hiển thị toast cho các lỗi
             // Không cần hiển thị lại toast ở đây để tránh trùng lặp
         }
@@ -150,7 +150,7 @@ const VerifyEmail = () => {
             sessionStorage.setItem(countdownKey, "60");
             setCountdown(60); // 60 giây countdown
         }
-        catch (err) {
+        catch {
             // Interceptor đã tự động hiển thị toast cho các lỗi
             // Không cần hiển thị lại toast ở đây
         }

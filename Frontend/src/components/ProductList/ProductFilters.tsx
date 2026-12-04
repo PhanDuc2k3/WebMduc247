@@ -6,10 +6,7 @@ interface ProductFiltersProps {
   setSearchTerm: (value: string) => void;
 }
 
-const ProductFilters: React.FC<ProductFiltersProps> = ({
-  searchTerm,
-  setSearchTerm,
-}) => {
+const ProductFilters: React.FC<ProductFiltersProps> = () => {
   const [ratingOpen, setRatingOpen] = useState(false);
   const [regionOpen, setRegionOpen] = useState(false);
   const [categoryOpen, setCategoryOpen] = useState(false);

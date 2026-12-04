@@ -54,7 +54,7 @@ const BannerManagement: React.FC = () => {
     try {
       if (banner._id.includes("placeholder")) {
         // tạo banner mới
-        const res = await bannerApi.createBanner({
+        await bannerApi.createBanner({
           title: banner.title,
           link: banner.link,
           type: banner.type,

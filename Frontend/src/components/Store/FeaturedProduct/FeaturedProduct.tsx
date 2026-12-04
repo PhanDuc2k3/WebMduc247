@@ -38,7 +38,7 @@ const FeaturedProduct: React.FC<FeaturedProductProps> = ({ storeId }) => {
     const fetchProducts = async () => {
       try {
         const res = await productApi.getProductsByStore(storeId);
-        let productsData: ProductType[] = res.data || [];
+        const productsData: ProductType[] = res.data || [];
 
         // Sắp xếp theo số lượt bán giảm dần
         productsData.sort((a, b) => (b.soldCount || 0) - (a.soldCount || 0));

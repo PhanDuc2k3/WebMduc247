@@ -13,17 +13,29 @@ const axiosClient: AxiosInstance = axios.create({
   adapter: USE_MOCK_DATA ? mockAdapter : undefined,
 });
 
+type LegacyRequestConfig = InternalAxiosRequestConfig & {
+  _retry?: boolean;
+  skipToast?: boolean;
+};
+
+interface LegacyErrorResponse {
+  message?: string;
+  isBanned?: boolean;
+  needsVerification?: boolean;
+  email?: string;
+}
+
 // Flag để chỉ log 1 lần
 let hasLoggedBaseURL = false;
 
 // Flag để tránh refresh token loop
 let isRefreshing = false;
 let failedQueue: Array<{
-  resolve: (value?: any) => void;
-  reject: (reason?: any) => void;
+  resolve: (token: string | null) => void;
+  reject: (reason: unknown) => void;
 }> = [];
 
-const processQueue = (error: any, token: string | null = null) => {
+const processQueue = (error: unknown, token: string | null = null) => {
   failedQueue.forEach((prom) => {
     if (error) {
       prom.reject(error);
@@ -39,7 +51,7 @@ axiosClient.interceptors.request.use((config) => {
   const token = localStorage.getItem("token");
   if (token) {
     // ✅ giữ nguyên headers nếu đã có
-    const headers = config.headers ?? {} as any;
+    const headers = config.headers ?? ({} as InternalAxiosRequestConfig["headers"]);
     headers.Authorization = `Bearer ${token}`;
     config.headers = headers;
   }
@@ -59,9 +71,9 @@ axiosClient.interceptors.response.use(
     // Trả về response thành công bình thường
     return response;
   },
-  (error: AxiosError) => {
+  (error: AxiosError<LegacyErrorResponse>) => {
     // Kiểm tra nếu request có flag skipToast để bỏ qua interceptor
-    const skipToast = (error.config as any)?.skipToast;
+    const skipToast = (error.config as LegacyRequestConfig | undefined)?.skipToast;
     if (skipToast) {
       return Promise.reject(error);
     }
@@ -82,7 +94,7 @@ axiosClient.interceptors.response.use(
     // Chỉ xử lý lỗi nếu có response từ server
     if (error.response) {
       const status = error.response.status;
-      const data = error.response.data as any;
+      const data = error.response.data;
       const message = data?.message || "Có lỗi xảy ra";
 
       // Xử lý các trường hợp lỗi cụ thể
@@ -97,9 +109,9 @@ axiosClient.interceptors.response.use(
           });
           break;
 
-        case 401:
+        case 401: {
           // Unauthorized - Chưa đăng nhập hoặc token hết hạn
-          const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
+          const originalRequest = error.config as LegacyRequestConfig;
           
           // Nếu không có token, yêu cầu đăng nhập
           if (!localStorage.getItem("token")) {
@@ -134,7 +146,7 @@ axiosClient.interceptors.response.use(
 
           // Nếu đang refresh token, đợi
           if (isRefreshing) {
-            return new Promise((resolve, reject) => {
+            return new Promise<string | null>((resolve, reject) => {
               failedQueue.push({ resolve, reject });
             })
               .then((token) => {
@@ -216,6 +228,7 @@ axiosClient.interceptors.response.use(
               
               return Promise.reject(err);
             });
+        }
 
         case 403:
           // Forbidden - Không có quyền, tài khoản chưa xác thực, hoặc tài khoản bị ban

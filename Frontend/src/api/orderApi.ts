@@ -55,7 +55,7 @@ const orderApi = {
   deleteOrder: (orderId: string) => axiosClient.delete(`/api/orders/${orderId}`),
 
   // Cập nhật đơn hàng (admin)
-  updateOrder: (orderId: string, data: any) => axiosClient.put(`/api/orders/${orderId}`, data),
+  updateOrder: (orderId: string, data: unknown) => axiosClient.put(`/api/orders/${orderId}`, data),
 
   // Cập nhật phương thức thanh toán
   updatePaymentMethod: (orderId: string, paymentMethod: "COD" | "VNPAY" | "VIETQR" | "WALLET") =>

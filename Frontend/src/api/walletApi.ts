@@ -1,5 +1,7 @@
-// Keep legacy callers closed until a server wallet ledger is implemented.
-const unavailable = <T,>(): Promise<{ data: T }> => Promise.reject(Object.assign(
+type WalletResponse<T = unknown> = Promise<{ data: T }>;
+
+// Old wallet routes use this compatibility stub. Wallet V2 has a separate API client.
+const unavailable = <T,>(): WalletResponse<T> => Promise.reject(Object.assign(
   new Error("Ví nội bộ chưa khả dụng. Vui lòng xem Thanh toán & hoàn tiền theo đơn hàng."),
   { code: "WALLET_UNAVAILABLE" }
 ));
@@ -56,13 +58,25 @@ export interface PayWithWalletData {
   emailCode: string;
 }
 
-const walletApi = {
-  getWallet: () => unavailable<{ wallet: WalletData }>(),
-  getTransactions: (_page = 1, _limit = 20) => unavailable(),
-  deposit: (_data: DepositData) => unavailable(),
-  sendWithdrawalCode: (_data: SendWithdrawalCodeData) => unavailable(),
-  withdraw: (_data: WithdrawData) => unavailable(),
-  sendPaymentCode: (_data: SendPaymentCodeData) => unavailable(),
-  payWithWallet: (_data: PayWithWalletData) => unavailable<{ message: string; wallet: { balance: number }; order: { orderCode: string; paymentStatus: string } }>(),
+const walletApi: {
+  getWallet(): WalletResponse<{ wallet: WalletData }>;
+  getTransactions(page?: number, limit?: number): WalletResponse;
+  deposit(data: DepositData): WalletResponse;
+  sendWithdrawalCode(data: SendWithdrawalCodeData): WalletResponse;
+  withdraw(data: WithdrawData): WalletResponse;
+  sendPaymentCode(data: SendPaymentCodeData): WalletResponse;
+  payWithWallet(data: PayWithWalletData): WalletResponse<{
+    message: string;
+    wallet: { balance: number };
+    order: { orderCode: string; paymentStatus: string };
+  }>;
+} = {
+  getWallet: unavailable,
+  getTransactions: unavailable,
+  deposit: unavailable,
+  sendWithdrawalCode: unavailable,
+  withdraw: unavailable,
+  sendPaymentCode: unavailable,
+  payWithWallet: unavailable,
 };
 export default walletApi;

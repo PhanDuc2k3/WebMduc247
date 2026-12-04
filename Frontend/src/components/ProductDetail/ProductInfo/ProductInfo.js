@@ -1,6 +1,6 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import React, { useState, useMemo, useEffect } from "react";
-import { Heart, AlertTriangle, Star, Flame, Palette, Package, Hash, ShoppingCart, Zap, Store, Loader2, CheckCircle2, XCircle } from "lucide-react";
+import { Heart, Star, Flame, Hash, ShoppingCart, Zap, Store, Loader2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import axiosClient from "../../../api/axiosClient";
 import { toast } from "react-toastify";

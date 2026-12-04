@@ -14,8 +14,7 @@ interface ProfileSettingsProps {
 
 const ProfileSettings: React.FC<ProfileSettingsProps> = ({
   onChangePassword,
-  user,
-  onUserUpdate
+  user
 }) => {
   const [emailNotifications, setEmailNotifications] = useState<boolean>(true);
   const [loadingEmailNotif, setLoadingEmailNotif] = useState(false);

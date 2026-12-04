@@ -6,7 +6,7 @@ import { workQueueApi } from '../../api/workQueueApi';
 import { useAdminSession } from './AdminSession';
 import { hasAdminPermission } from './adminPolicy';
 import { useDashboardRegion, workLabels } from './dashboardState';
-import { AdminDialog, date, StatusBadge } from './AdminUi';
+import { AdminDialog, date } from './AdminUi';
 import { Region } from './PlatformOverview';
 import './dashboard-queue.css';
 const views = [['all', 'Tất cả'], ['mine', 'Việc của tôi'], ['unassigned', 'Chưa phân công'], ['overdue', 'Quá hạn'], ['needs_response', 'Cần phản hồi'], ['awaiting_approval', 'Chờ phê duyệt']];

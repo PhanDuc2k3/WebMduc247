@@ -17,7 +17,6 @@ const CategoryList: React.FC<Props> = ({
   categories,
   newCategoryName,
   setNewCategoryName,
-  selectedCategory,
   setSelectedCategory,
   handleAddCategory,
   handleEditCategory,

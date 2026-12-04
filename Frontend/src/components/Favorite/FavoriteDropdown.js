@@ -1,6 +1,6 @@
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 import React, { useEffect, useState, useRef } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { Heart, ShoppingBag, Store, X, Clock } from "lucide-react";
 import favoriteApi from "../../api/favoriteApi";
 import ProductCard from "../Home/FeaturedProducts/ProductCard";
@@ -11,7 +11,6 @@ const FavoriteDropdown = ({ isOpen, onClose }) => {
     const [loading, setLoading] = useState(true);
     const [activeTab, setActiveTab] = useState("products");
     const dropdownRef = useRef(null);
-    const navigate = useNavigate();
     useEffect(() => {
         if (isOpen) {
             fetchFavorites();

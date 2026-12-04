@@ -108,7 +108,7 @@ const StoreManagement: React.FC = () => {
 
   // Sắp xếp và lọc stores
   const filteredAndSortedStores = useMemo(() => {
-    let filtered = stores.filter(store =>
+    const filtered = stores.filter(store =>
       store.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       store.description?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       store.owner?.fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||

@@ -1,5 +1,5 @@
 // src/context/chatContext.tsx
-import React, { createContext, useContext, useEffect, useState, useRef } from "react";
+import React, { createContext, useContext, useEffect, useState } from "react";
 import { getSocket } from "../socket";
 import { toast } from "react-toastify";
 import { chatV2Api } from "../api/chatV2Api";
@@ -108,7 +108,9 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const parsed = JSON.parse(savedUser);
         const id = parsed.id || parsed._id;
         if (id) setCurrentUserId(id);
-      } catch {}
+      } catch {
+        return;
+      }
     }
   }, []);
 
@@ -204,7 +206,9 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
         try {
           const user = JSON.parse(storedUser);
           currentUserId = user._id || user.id || "";
-        } catch (e) {}
+        } catch {
+          currentUserId = "";
+        }
       }
 
       // Chỉ hiển thị thông báo cho người nhận (không phải người gửi)

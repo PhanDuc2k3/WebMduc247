@@ -1,7 +1,7 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import React, { useState, useEffect, useRef } from "react";
 import { ChevronDown, Star, MapPin, Tag } from "lucide-react";
-const ProductFilters = ({ searchTerm, setSearchTerm, }) => {
+const ProductFilters = () => {
     const [ratingOpen, setRatingOpen] = useState(false);
     const [regionOpen, setRegionOpen] = useState(false);
     const [categoryOpen, setCategoryOpen] = useState(false);

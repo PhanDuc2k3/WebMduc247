@@ -5,7 +5,7 @@ import {workQueueApi,type WorkItem,type SlaPolicy,type WorkSettings} from '../..
 import {useAdminSession} from './AdminSession';
 import {hasAdminPermission} from './adminPolicy';
 import {useDashboardRegion,workLabels} from './dashboardState';
-import {AdminDialog,date,StatusBadge} from './AdminUi';
+import {AdminDialog,date} from './AdminUi';
 import {Region} from './PlatformOverview';
 import './dashboard-queue.css';
 

@@ -1,17 +1,15 @@
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 import React, { useState, useEffect } from "react";
-import { CreditCard, Mail, RefreshCw, ArrowRight, XCircle } from "lucide-react";
+import { CreditCard, Mail, RefreshCw, ArrowRight } from "lucide-react";
 import { toast } from "react-toastify";
 import walletApi from "../../../api/walletApi";
 import paymentApi from "../../../api/paymentApi";
 import orderApi from "../../../api/orderApi";
-import { useNavigate } from "react-router-dom";
-export default function WalletPaymentForm({ orderId, orderCode, total, onPaymentSuccess, onChangePaymentMethod, }) {
+export default function WalletPaymentForm({ orderId, orderCode, total, onPaymentSuccess, }) {
     const [paymentCode, setPaymentCode] = useState("");
     const [sendingCode, setSendingCode] = useState(false);
     const [isProcessing, setIsProcessing] = useState(false);
     const [codeSent, setCodeSent] = useState(false);
-    const navigate = useNavigate();
     // Gửi mã xác thực khi component mount
     useEffect(() => {
         const sendInitialCode = async () => {

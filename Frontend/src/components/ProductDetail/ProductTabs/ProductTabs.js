@@ -2,7 +2,6 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import React, { useState, useEffect } from "react";
 import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
-import { XCircle } from "lucide-react";
 import reviewApi from "../../../api/apiReview";
 import productApi from "../../../api/productApi"; // 🔹 Thêm API để lấy product
 const ProductTabs = ({ productId }) => {

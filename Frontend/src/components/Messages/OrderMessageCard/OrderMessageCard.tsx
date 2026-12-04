@@ -3,8 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { Package, MapPin, CreditCard, Phone, ExternalLink, ShoppingBag } from "lucide-react";
 
 interface OrderMessageCardProps {
-  message: string;
-  isMine?: boolean;
+  message: string;
+  isMine?: boolean;
 }
 
 const OrderMessageCard: React.FC<OrderMessageCardProps> = ({ message, isMine = false }) => {
@@ -25,25 +25,25 @@ const OrderMessageCard: React.FC<OrderMessageCardProps> = ({ message, isMine = f
       orderLink: "",
     };
     // 1. Order Code
-    const orderCodeMatch = text.match(/#([A-Z0-9-]+)/);
-    const orderCode = orderCodeMatch ? orderCodeMatch[1] : "";
+    const orderCodeMatch = text.match(/#([A-Z0-9-]+)/);
+    const orderCode = orderCodeMatch ? orderCodeMatch[1] : "";
 
     // 2. Sản phẩm
-    const productsSection = text.match(/(?:🛍️\s*)?Sản phẩm:\s*\n((?:\d+\.\s*.+?\s*x\d+\s*-\s*.+?₫\s*\n?)+)/);
-    const products: Array<{ name: string; quantity: number; price: string }> = [];
-    if (productsSection) {
-      const productLines = productsSection[1].trim().split("\n").filter(line => line.trim());
-      productLines.forEach((line) => {
-        const match = line.match(/\d+\.\s*(.+?)\s*x(\d+)\s*-\s*(.+?₫)/);
-        if (match) {
-          products.push({
-            name: match[1].trim(),
-            quantity: parseInt(match[2]),
-            price: match[3].trim(),
-          });
-        }
-      });
-    }
+    const productsSection = text.match(/(?:🛍️\s*)?Sản phẩm:\s*\n((?:\d+\.\s*.+?\s*x\d+\s*-\s*.+?₫\s*\n?)+)/);
+    const products: Array<{ name: string; quantity: number; price: string }> = [];
+    if (productsSection) {
+      const productLines = productsSection[1].trim().split("\n").filter(line => line.trim());
+      productLines.forEach((line) => {
+        const match = line.match(/\d+\.\s*(.+?)\s*x(\d+)\s*-\s*(.+?₫)/);
+        if (match) {
+          products.push({
+            name: match[1].trim(),
+            quantity: parseInt(match[2]),
+            price: match[3].trim(),
+          });
+        }
+      });
+    }
 
     // 3. Chi tiết thanh toán
     const chiTietSection = text.match(/(?:💰\s*)?Chi tiết thanh toán:\s*\n((?:[- ]*.+?:\s*.+?₫\s*\n?)+)/);
@@ -51,7 +51,7 @@ const OrderMessageCard: React.FC<OrderMessageCardProps> = ({ message, isMine = f
     let shippingFee = "";
     let discount = "";
     let total = "";
-    
+
     if (chiTietSection) {
       const lines = chiTietSection[1].split("\n").filter(line => line.trim());
       lines.forEach((line) => {
@@ -74,41 +74,41 @@ const OrderMessageCard: React.FC<OrderMessageCardProps> = ({ message, isMine = f
     }
 
     // 4. Phương thức thanh toán
-    const paymentMethodMatch = text.match(/(?:💳\s*)?Phương thức thanh toán:\s*(.+?)(?:\n|$)/);
-    const paymentMethod = paymentMethodMatch ? paymentMethodMatch[1].trim() : "";
+    const paymentMethodMatch = text.match(/(?:💳\s*)?Phương thức thanh toán:\s*(.+?)(?:\n|$)/);
+    const paymentMethod = paymentMethodMatch ? paymentMethodMatch[1].trim() : "";
 
     // 5. Trạng thái
-    const statusMatch = text.match(/(?:📊\s*)?Trạng thái:\s*(.+?)(?:\n|$)/);
-    const status = statusMatch ? statusMatch[1].trim() : "";
+    const statusMatch = text.match(/(?:📊\s*)?Trạng thái:\s*(.+?)(?:\n|$)/);
+    const status = statusMatch ? statusMatch[1].trim() : "";
 
     // 6. Địa chỉ giao hàng
     const addressSection = text.match(/(?:📍\s*)?Địa chỉ giao hàng:\s*\n\s*(.+?)\s*\n\s*(.+?)\s*\n\s*(.+?)\s*(?:\n\s*\n|(?:\n|$))/s);
 
     const address = addressSection
-      ? {
-          fullName: addressSection[1].trim(),
-          phone: addressSection[2].trim(),
-          address: addressSection[3].trim(),
-        }
-      : null;
+      ? {
+          fullName: addressSection[1].trim(),
+          phone: addressSection[2].trim(),
+          address: addressSection[3].trim(),
+        }
+      : null;
 
     // 7. Link
-    const linkMatch = text.match(/(?:🔗\s*)?Xem chi tiết đơn hàng:\s*(https?:\/\/[^\s\n]+)/);
-    const orderLink = linkMatch ? linkMatch[1].trim() : "";
+    const linkMatch = text.match(/(?:🔗\s*)?Xem chi tiết đơn hàng:\s*(https?:\/\/[^\s\n]+)/);
+    const orderLink = linkMatch ? linkMatch[1].trim() : "";
 
-    return {
-      orderCode,
-      products,
-      subtotal,
-      shippingFee,
-      discount,
-      total,
-      paymentMethod,
-      status,
-      address,
-      orderLink,
-    };
-  };
+    return {
+      orderCode,
+      products,
+      subtotal,
+      shippingFee,
+      discount,
+      total,
+      paymentMethod,
+      status,
+      address,
+      orderLink,
+    };
+  };
 
   const orderInfo = parseOrderMessage(message);
 
@@ -291,7 +291,7 @@ const OrderMessageCard: React.FC<OrderMessageCardProps> = ({ message, isMine = f
         </div>
       </div>
       </div>
-  );
+  );
 };
 
 export default OrderMessageCard;

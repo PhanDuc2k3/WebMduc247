@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import promotionApi from '../../../api/promotionApi';
 import type { PromotionType } from '../../../api/promotionApi';
-import { Edit, Trash2, Plus, Search, Tag, Eye, Loader2, Megaphone } from 'lucide-react';
+import { Edit, Trash2, Plus, Search, Eye, Loader2, Megaphone } from 'lucide-react';
 import ConfirmDialog from '../../ui/ConfirmDialog';
 import Pagination from '../Pagination';
 import { toast } from 'react-toastify';
@@ -151,7 +151,7 @@ const PromotionManagement: React.FC = () => {
 
   // Sắp xếp và lọc promotions
   const filteredAndSortedPromotions = useMemo(() => {
-    let filtered = promotions.filter(
+    const filtered = promotions.filter(
       (p) =>
         p.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
         p.description.toLowerCase().includes(searchTerm.toLowerCase())

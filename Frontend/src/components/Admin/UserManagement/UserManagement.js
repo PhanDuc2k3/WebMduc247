@@ -35,14 +35,6 @@ const formatStatus = (status, isVerified) => {
     // Mặc định nếu không có thông tin
     return "Chưa xác minh";
 };
-const getLatestStatus = (order) => {
-    if (order.statusHistory && order.statusHistory.length > 0) {
-        // Sắp xếp giảm dần theo timestamp
-        const sorted = [...order.statusHistory].sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
-        return sorted[0].status.toLowerCase();
-    }
-    return (order.status || 'pending').toLowerCase();
-};
 const UserManagement = () => {
     // HOOKS
     const [users, setUsers] = useState([]);
@@ -81,7 +73,7 @@ const UserManagement = () => {
         return () => clearInterval(interval);
     }, []);
     const filteredAndSortedUsers = useMemo(() => {
-        let filtered = users.filter(user => user.fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        const filtered = users.filter(user => user.fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
             user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
             user.role.toLowerCase().includes(searchTerm.toLowerCase()));
         // Sắp xếp theo createdAt desc (mới nhất lên trước)

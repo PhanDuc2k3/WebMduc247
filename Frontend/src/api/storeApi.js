@@ -1,25 +1,6 @@
 import axiosClient from "./axiosClient";
 const storeApi = {
-    createStore: async (data) => {
-        if (data instanceof FormData) {
-            console.log("📦 [storeApi] FormData gửi lên:");
-            for (const pair of data.entries()) {
-                console.log(`👉 ${pair[0]}:`, pair[1]);
-            }
-        }
-        else {
-            console.log("📦 [storeApi] JSON gửi lên:", data);
-        }
-        try {
-            const res = await axiosClient.post("/api/stores", data);
-            console.log("✅ [storeApi] Tạo cửa hàng thành công:", res.data);
-            return res;
-        }
-        catch (err) {
-            console.error("🔥 [storeApi] Lỗi khi tạo cửa hàng:", err.response?.data || err.message);
-            throw err;
-        }
-    },
+    createStore: (data) => axiosClient.post("/api/stores", data),
     getMyStore: () => axiosClient.get("/api/stores/me"),
     getStoreById: (id) => axiosClient.get(`/api/stores/${id}`),
     getAllActiveStores: () => axiosClient.get("/api/stores"),

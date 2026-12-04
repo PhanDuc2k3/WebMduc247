@@ -254,9 +254,6 @@ export default function OrderPage() {
   const canCancelOrder = !isOwnerSeller && ["pending", "confirmed", "packed"].includes(currentStatus);
 
   // Xử lý hủy đơn hàng
-  const handleCancelOrderClick = () => {
-    setShowCancelConfirm(true);
-  };
 
   const handleCancelOrder = async () => {
     setShowCancelConfirm(false);

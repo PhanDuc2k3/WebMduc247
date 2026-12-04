@@ -1,6 +1,6 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 // src/context/chatContext.tsx
-import React, { createContext, useContext, useEffect, useState, useRef } from "react";
+import React, { createContext, useContext, useEffect, useState } from "react";
 import { getSocket } from "../socket";
 import { toast } from "react-toastify";
 import { chatV2Api } from "../api/chatV2Api";
@@ -71,7 +71,9 @@ export const ChatProvider = ({ children }) => {
                 if (id)
                     setCurrentUserId(id);
             }
-            catch { }
+            catch {
+                return;
+            }
         }
     }, []);
     // Khi có currentUserId → emit user_connected + join user room
@@ -146,7 +148,9 @@ export const ChatProvider = ({ children }) => {
                     const user = JSON.parse(storedUser);
                     currentUserId = user._id || user.id || "";
                 }
-                catch (e) { }
+                catch {
+                    currentUserId = "";
+                }
             }
             // Chỉ hiển thị thông báo cho người nhận (không phải người gửi)
             const isRecipient = recipientId && currentUserId && recipientId === currentUserId;

@@ -17,7 +17,7 @@ const ProfileOrders = ({ orders, loading, onReview, }) => {
         console.groupEnd();
     }
     // state chứa reviews theo productId
-    const [reviews, setReviews] = useState({});
+    const [, setReviews] = useState({});
     // Track các productId đã fetch để tránh fetch trùng lặp
     const fetchedProductIdsRef = useRef(new Set());
     // State cho modal trả lại hàng
@@ -76,7 +76,7 @@ const ProfileOrders = ({ orders, loading, onReview, }) => {
         productIds.forEach((productId) => {
             fetchReviews(productId);
         });
-    }, [orders, loading]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [orders, loading]);
     const getShippingStatus = (history) => {
         if (!history || history.length === 0)
             return "Chờ xác nhận";
@@ -205,7 +205,7 @@ const ProfileOrders = ({ orders, loading, onReview, }) => {
                     const orderId = receiveConfirm.orderId;
                     setReceiveConfirm({ open: false, orderId: null });
                     try {
-                        const response = await orderApi.confirmDelivery(orderId);
+                        await orderApi.confirmDelivery(orderId);
                         toast.success("Xác nhận nhận hàng thành công!");
                         window.location.reload();
                     }

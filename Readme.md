@@ -160,6 +160,12 @@ CI chạy khi push lên nhánh hoặc cập nhật pull request. [Workflow CI](.
 
 Khi sửa lỗi lint cũ, có thể chạy `npm run lint -- --prune-suppressions` từ `Frontend` để cập nhật baseline.
 
+### Quy ước mã nguồn
+
+- Khai báo kiểu cho dữ liệu API và trạng thái giao diện ngay tại nơi chúng được đọc. Dùng `unknown` cho dữ liệu chưa có hợp đồng rõ ràng và kiểm tra kiểu trước khi truy cập trường.
+- Giữ logic nghiệp vụ trong dịch vụ sở hữu dữ liệu. Route xác thực yêu cầu và chuyển xử lý cho lớp nghiệp vụ. Các hợp đồng dùng chung nằm trong `Backend/packages/contracts`.
+- Với module frontend có cả bản TypeScript và JavaScript, kiểm tra hai bản đồng hành khi sửa logic. Vite và một số bài kiểm thử tải trực tiếp bản JavaScript.
+
 ### CD lên VPS
 
 Sau khi CI của một lần push lên `main` đạt, workflow triển khai đúng commit đã kiểm tra qua SSH. VPS build image riêng cho bản phát hành, cập nhật các container ứng dụng và kiểm tra trang chủ cùng Swagger. Khi cập nhật hoặc kiểm tra thất bại, script thử khôi phục các image ứng dụng đang chạy trước đó. Migration đã áp dụng vào cơ sở dữ liệu được giữ nguyên khi rollback image. [Workflow CD](.github/workflows/deploy.yml) · [Script phát hành](deploy/vps/deploy-release.sh)

@@ -169,9 +169,6 @@ const PaymentSuccess: React.FC = () => {
     }
 
     // Backup polling nếu resultCode != 0 hoặc tạm pending
-    let intervalId: number;
-    let timeoutId: number;
-
     const checkPayment = async () => {
       try {
         const res = await orderApi.getOrderByCode(orderCode);
@@ -189,7 +186,7 @@ const PaymentSuccess: React.FC = () => {
           clearInterval(intervalId);
           clearTimeout(timeoutId);
         }
-      } catch (err: any) {
+      } catch (err) {
         console.error("Check payment failed:", err);
         setStatus("fail");
         clearInterval(intervalId);
@@ -197,12 +194,12 @@ const PaymentSuccess: React.FC = () => {
       }
     };
 
-    checkPayment();
-    intervalId = window.setInterval(checkPayment, 3000);
-    timeoutId = window.setTimeout(() => {
+    const intervalId = window.setInterval(checkPayment, 3000);
+    const timeoutId = window.setTimeout(() => {
       setStatus("fail");
       clearInterval(intervalId);
     }, 60000);
+    void checkPayment();
 
     return () => {
       clearInterval(intervalId);

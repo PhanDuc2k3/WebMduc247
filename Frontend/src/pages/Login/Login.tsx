@@ -116,7 +116,7 @@ const Login: React.FC = () => {
           navigate("/");
         }, 500);
       }
-    } catch (err: any) {
+    } catch {
       // Interceptor đã tự động hiển thị toast và điều hướng cho lỗi needsVerification
       // Không cần xử lý thêm ở đây để tránh trùng lặp
     } finally {
@@ -136,7 +136,7 @@ const Login: React.FC = () => {
         });
         setForgotPasswordStep("code");
       }
-    } catch (err: any) {
+    } catch {
       // Interceptor đã tự động hiển thị toast cho các lỗi
       // Không cần hiển thị lại toast ở đây
     } finally {
@@ -155,7 +155,7 @@ const Login: React.FC = () => {
         });
         setForgotPasswordStep("password");
       }
-    } catch (err: any) {
+    } catch {
       // Interceptor đã tự động hiển thị toast cho các lỗi
       // Không cần hiển thị lại toast ở đây
     } finally {
@@ -198,7 +198,7 @@ const Login: React.FC = () => {
         setNewPassword("");
         setConfirmPassword("");
       }
-    } catch (err: any) {
+    } catch {
       // Interceptor đã tự động hiển thị toast cho các lỗi
       // Không cần hiển thị lại toast ở đây
     } finally {

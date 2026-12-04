@@ -4,74 +4,14 @@
       "count": 1
     }
   },
-  "src/api/apiReview.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
-  "src/api/axiosClient.ts": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 6
-    },
-    "no-case-declarations": {
-      "count": 2
-    }
-  },
-  "src/api/orderApi.ts": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    }
-  },
-  "src/api/productApi.ts": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
-  "src/api/statisticApi.ts": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 4
-    }
-  },
-  "src/api/storeApi.ts": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    }
-  },
-  "src/api/userApi.ts": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    }
-  },
-  "src/api/walletApi.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 7
-    }
-  },
-  "src/components/Admin/BannerManagement/BannerManagement.tsx": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
   "src/components/Admin/OrderManagement/OrderManagement.tsx": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    },
-    "prefer-const": {
       "count": 1
     }
   },
   "src/components/Admin/PromotionManagement/PromotionManagement.tsx": {
     "@typescript-eslint/no-explicit-any": {
       "count": 8
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    },
-    "prefer-const": {
-      "count": 1
     }
   },
   "src/components/Admin/SellerRequests/SellerRequests.tsx": {
@@ -82,44 +22,21 @@
   "src/components/Admin/StoreManagement/StoreManagement.tsx": {
     "@typescript-eslint/no-explicit-any": {
       "count": 3
-    },
-    "prefer-const": {
-      "count": 1
     }
   },
   "src/components/Admin/UserManagement/UserManagement.tsx": {
     "@typescript-eslint/no-explicit-any": {
       "count": 5
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    },
-    "prefer-const": {
-      "count": 1
     }
   },
   "src/components/Admin/VoucherManagement/VoucherManagement.tsx": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 11
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    },
-    "no-irregular-whitespace": {
-      "count": 180
-    },
-    "prefer-const": {
-      "count": 1
+      "count": 4
     }
   },
   "src/components/Favorite/FavoriteButton.tsx": {
     "@typescript-eslint/no-explicit-any": {
       "count": 2
-    }
-  },
-  "src/components/Favorite/FavoriteDropdown.tsx": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
     }
   },
   "src/components/Home/BestSellingStores/BestSellingStores.tsx": {
@@ -144,16 +61,6 @@
   },
   "src/components/Messages/ChatWindow/ChatWindow.tsx": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    }
-  },
-  "src/components/Messages/OrderMessageCard/OrderMessageCard.tsx": {
-    "no-irregular-whitespace": {
-      "count": 136
-    }
-  },
-  "src/components/MyStore/ManageStore/CategoryList.tsx": {
-    "@typescript-eslint/no-unused-vars": {
       "count": 1
     }
   },
@@ -195,9 +102,6 @@
   "src/components/MyStore/ProductManagement/ProductManagement.tsx": {
     "@typescript-eslint/no-explicit-any": {
       "count": 4
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 2
     }
   },
   "src/components/MyStore/ProductManagement/type.tsx": {
@@ -208,9 +112,6 @@
   "src/components/MyStore/ReturnManagement/ReturnManagement.tsx": {
     "@typescript-eslint/no-explicit-any": {
       "count": 3
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
     }
   },
   "src/components/MyStore/Statistics/Statistics.tsx": {
@@ -230,9 +131,6 @@
   },
   "src/components/Order/BuyerConfirmDelivery/BuyerConfirmDelivery.tsx": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unused-vars": {
       "count": 1
     }
   },
@@ -254,17 +152,11 @@
   "src/components/Order/ShippingInfo/ShippingInfo.tsx": {
     "@typescript-eslint/no-explicit-any": {
       "count": 1
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
     }
   },
   "src/components/Order/WalletPaymentForm/WalletPaymentForm.tsx": {
     "@typescript-eslint/no-explicit-any": {
       "count": 6
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 3
     }
   },
   "src/components/Payment/OrderSummary/OrderSummary.tsx": {
@@ -274,44 +166,22 @@
   },
   "src/components/Payment/PaymentSuccess/PaymentSuccess.tsx": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 4
-    },
-    "prefer-const": {
-      "count": 2
+      "count": 3
     }
   },
   "src/components/Payment/VoucherBox/VoucherPopup.tsx": {
     "@typescript-eslint/no-explicit-any": {
       "count": 1
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 2
     }
   },
   "src/components/ProductDetail/ProductInfo/ProductInfo.tsx": {
     "@typescript-eslint/no-explicit-any": {
       "count": 3
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 5
     }
   },
   "src/components/ProductDetail/ProductTabs/ProductTabs.tsx": {
     "@typescript-eslint/no-explicit-any": {
       "count": 2
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
-  "src/components/ProductList/ProductFilters.tsx": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 2
-    }
-  },
-  "src/components/Profile/ProfileFavorite/ProfileFavorites.tsx": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
     }
   },
   "src/components/Profile/ProfileInfo/ProfileInfo.tsx": {
@@ -324,43 +194,19 @@
       "count": 3
     }
   },
-  "src/components/Profile/ProfileOrders/ProfileOrders.js": {
-    "react-hooks/exhaustive-deps": {
-      "count": 1
-    }
-  },
   "src/components/Profile/ProfileOrders/ProfileOrders.tsx": {
     "@typescript-eslint/no-explicit-any": {
       "count": 4
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 2
     }
   },
   "src/components/Profile/ProfileSettings/ProfileSetting.tsx": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
-  "src/components/Store/FeaturedProduct/FeaturedProduct.tsx": {
-    "prefer-const": {
       "count": 1
     }
   },
   "src/components/Store/StoreHeader/StoreHeader.tsx": {
     "@typescript-eslint/no-explicit-any": {
       "count": 3
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
-  "src/components/StoreList/StoreGrid.tsx": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
     }
   },
   "src/context/CartContext.tsx": {
@@ -369,39 +215,13 @@
     }
   },
   "src/context/chatContext.tsx": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 2
-    },
-    "no-empty": {
-      "count": 2
-    },
     "react-refresh/only-export-components": {
       "count": 2
-    }
-  },
-  "src/pages/Admin/AdminDashboard.tsx": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
     }
   },
   "src/pages/Admin/AdminUi.tsx": {
     "react-refresh/only-export-components": {
       "count": 3
-    }
-  },
-  "src/pages/Admin/CategoryEditor.tsx": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
-  "src/pages/Admin/PlatformProducts.tsx": {
-    "@typescript-eslint/no-unused-expressions": {
-      "count": 1
-    }
-  },
-  "src/pages/Admin/PlatformWorkQueue.tsx": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
     }
   },
   "src/pages/Admin/ProductWorkspace.tsx": {
@@ -419,20 +239,9 @@
       "count": 3
     }
   },
-  "src/pages/Login/Login.tsx": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 4
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 4
-    }
-  },
   "src/pages/Order/Order.tsx": {
     "@typescript-eslint/no-explicit-any": {
       "count": 6
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
     }
   },
   "src/pages/Payment/PaymentQR.tsx": {
@@ -460,19 +269,8 @@
       "count": 9
     }
   },
-  "src/pages/VerifyEmail/VerifyEmail.tsx": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 3
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 3
-    }
-  },
   "src/pages/Whitelist/Whitelist.tsx": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unused-vars": {
       "count": 1
     }
   },

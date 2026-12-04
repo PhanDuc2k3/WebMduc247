@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { X, XCircle } from "lucide-react";
+import { X } from "lucide-react";
 import voucherApi from "../../../api/voucherApi";
 import type { AvailableVoucher } from "../../../api/voucherApi";
 import { toast } from "react-toastify";
@@ -31,7 +31,7 @@ const VoucherPopup: React.FC<VoucherPopupProps> = ({
   onSelectFreeship,
   onSelectStore,
 }) => {
-  const [productVouchers, setProductVouchers] = useState<AvailableVoucher[]>([]);
+  const [, setProductVouchers] = useState<AvailableVoucher[]>([]);
   const [freeshipVouchers, setFreeshipVouchers] = useState<AvailableVoucher[]>([]);
   const [storeVouchers, setStoreVouchers] = useState<AvailableVoucher[]>([]);
   const [systemVouchers, setSystemVouchers] = useState<AvailableVoucher[]>([]); // Voucher hệ thống (global)

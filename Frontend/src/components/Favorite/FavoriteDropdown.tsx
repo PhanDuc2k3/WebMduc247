@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { Heart, ShoppingBag, Store, X, Clock } from "lucide-react";
 import favoriteApi from "../../api/favoriteApi";
 import type { ProductType } from "../../types/product";
@@ -18,7 +18,6 @@ const FavoriteDropdown: React.FC<FavoriteDropdownProps> = ({ isOpen, onClose }) 
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<"products" | "stores">("products");
   const dropdownRef = useRef<HTMLDivElement>(null);
-  const navigate = useNavigate();
 
   useEffect(() => {
     if (isOpen) {

@@ -81,7 +81,17 @@ export default function PlatformProducts(){
     return()=>{active=false;};
   },[queryKey,page,revision]);
   useEffect(()=>setDraft(params.get('q')||''),[queryKey]);
-  function filter(key:string,value:string){const next=new URLSearchParams(params);value?next.set(key,value):next.delete(key);if(key!=='page'&&key!=='id')next.delete('page');if(key!=='id')next.delete('id');setParams(next);}
+  function filter(key: string, value: string) {
+    const next = new URLSearchParams(params);
+    if (value) {
+      next.set(key, value);
+    } else {
+      next.delete(key);
+    }
+    if (key !== 'page' && key !== 'id') next.delete('page');
+    if (key !== 'id') next.delete('id');
+    setParams(next);
+  }
   const fields:[string,string,string][]=[['storeId','Shop (ID)','text'],['brand','Thương hiệu','text'],['from','Từ ngày','date'],['to','Đến ngày','date']];
   return <div className="pa-page"><div className="pa-page-heading"><div><span className="pa-eyebrow">QUẢN LÝ VẬN HÀNH</span><h1>Sản phẩm và kiểm duyệt</h1><p>Tra cứu hàng hóa, kiểm tra phiên bản và xử lý vi phạm.</p></div><button className="pa-button pa-button-light" disabled={loading} onClick={()=>setRevision(v=>v+1)}>Làm mới</button></div>
     <section className="pa-panel"><div className="pa-records-top"><h2>Danh sách sản phẩm {data&&`(${data.total})`}</h2><form className="pa-search" onSubmit={e=>{e.preventDefault();filter('q',draft);}}><input aria-label="Tìm sản phẩm" placeholder="Tên, shop hoặc thương hiệu" maxLength={100} value={draft} onChange={e=>setDraft(e.target.value)}/><button>Tìm</button></form></div>

@@ -147,8 +147,6 @@ const PaymentSuccess = () => {
             return;
         }
         // Backup polling nếu resultCode != 0 hoặc tạm pending
-        let intervalId;
-        let timeoutId;
         const checkPayment = async () => {
             try {
                 const res = await orderApi.getOrderByCode(orderCode);
@@ -174,12 +172,12 @@ const PaymentSuccess = () => {
                 clearTimeout(timeoutId);
             }
         };
-        checkPayment();
-        intervalId = window.setInterval(checkPayment, 3000);
-        timeoutId = window.setTimeout(() => {
+        const intervalId = window.setInterval(checkPayment, 3000);
+        const timeoutId = window.setTimeout(() => {
             setStatus("fail");
             clearInterval(intervalId);
         }, 60000);
+        void checkPayment();
         return () => {
             clearInterval(intervalId);
             clearTimeout(timeoutId);

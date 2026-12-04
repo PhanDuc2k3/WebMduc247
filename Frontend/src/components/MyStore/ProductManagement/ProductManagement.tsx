@@ -81,12 +81,6 @@ const ProductManagement: React.FC = () => {
     fetchProducts();
   }, []);
 
-  // 🔹 Thêm / sửa sản phẩm
-  const handleAddOrUpdateProduct = async (newProduct: ProductType, isEdit: boolean) => {
-    // ✅ Tự động refresh danh sách sau khi thêm/sửa thành công
-    await fetchProducts();
-  };
-
   // 🔹 Mở popup sửa
   const handleEditClick = (product: ProductType) => {
     setEditProduct(product);
@@ -168,9 +162,8 @@ const ProductManagement: React.FC = () => {
             setShowPopup(false);
             setEditProduct(null);
           }}
-          onSubmit={async (newProduct) => {
-            const isEdit = Boolean(editProduct?._id);
-            await handleAddOrUpdateProduct(newProduct, isEdit);
+          onSubmit={async () => {
+            await fetchProducts();
             setShowPopup(false);
             setEditProduct(null);
           }}

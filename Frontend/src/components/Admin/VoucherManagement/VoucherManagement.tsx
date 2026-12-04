@@ -8,11 +8,11 @@ import { toast } from 'react-toastify';
 
 // Đồng nhất CSS cho status badges
 const getStatusBadgeClass = (isActive: boolean) => {
-  return `px-3 py-1 inline-flex text-xs leading-5 font-bold rounded-full ${
-    isActive
-      ? 'bg-green-100 text-green-700'
-      : 'bg-gray-100 text-gray-700'
-  }`;
+  return `px-3 py-1 inline-flex text-xs leading-5 font-bold rounded-full ${
+    isActive
+      ? 'bg-green-100 text-green-700'
+      : 'bg-gray-100 text-gray-700'
+  }`;
 };
 
 // Định dạng giá trị giảm giá
@@ -29,59 +29,59 @@ const formatMinOrderValue = (value: number | undefined) => {
 };
 
 const VoucherManagement: React.FC = () => {
-  const [vouchers, setVouchers] = useState<VoucherType[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 20;
-  const [showForm, setShowForm] = useState(false);
-  const [editingVoucher, setEditingVoucher] = useState<VoucherType | null>(null);
-  const [formData, setFormData] = useState<VoucherType>({
-    code: '',
-    title: '',
-    description: '',
-    condition: '',
-    voucherType: 'product',
-    discountType: 'percent',
-    discountValue: 0,
-    minOrderValue: 0,
-    maxDiscount: 0,
-    startDate: new Date().toISOString().split('T')[0],
-    endDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-    usageLimit: 0,
-    isActive: true,
-  });
-  
-  // State cho chọn category (chỉ admin)
-  const [isGlobal, setIsGlobal] = useState(false);
-  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
-  
-  // Danh sách categories có sẵn
-  const availableCategories = [
-    { value: 'electronics', label: 'Điện tử' },
-    { value: 'fashion', label: 'Thời trang' },
-    { value: 'home', label: 'Nội thất' },
-    { value: 'books', label: 'Sách' },
-    { value: 'other', label: 'Khác' },
-  ];
+  const [vouchers, setVouchers] = useState<VoucherType[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 20;
+  const [showForm, setShowForm] = useState(false);
+  const [editingVoucher, setEditingVoucher] = useState<VoucherType | null>(null);
+  const [formData, setFormData] = useState<VoucherType>({
+    code: '',
+    title: '',
+    description: '',
+    condition: '',
+    voucherType: 'product',
+    discountType: 'percent',
+    discountValue: 0,
+    minOrderValue: 0,
+    maxDiscount: 0,
+    startDate: new Date().toISOString().split('T')[0],
+    endDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+    usageLimit: 0,
+    isActive: true,
+  });
 
-  useEffect(() => {
-    fetchVouchers();
-  }, []);
+  // State cho chọn category (chỉ admin)
+  const [isGlobal, setIsGlobal] = useState(false);
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
 
-  const fetchVouchers = async () => {
-    try {
-      setLoading(true);
-      // Sử dụng getAllVouchers để lấy tất cả voucher (bao gồm cả đã khóa)
-      const response = await voucherApi.getAllVouchers();
-      setVouchers(response.data || []);
+  // Danh sách categories có sẵn
+  const availableCategories = [
+    { value: 'electronics', label: 'Điện tử' },
+    { value: 'fashion', label: 'Thời trang' },
+    { value: 'home', label: 'Nội thất' },
+    { value: 'books', label: 'Sách' },
+    { value: 'other', label: 'Khác' },
+  ];
+
+  useEffect(() => {
+    fetchVouchers();
+  }, []);
+
+  const fetchVouchers = async () => {
+    try {
+      setLoading(true);
+      // Sử dụng getAllVouchers để lấy tất cả voucher (bao gồm cả đã khóa)
+      const response = await voucherApi.getAllVouchers();
+      setVouchers(response.data || []);
     } catch (error: any) {
       console.error('Error fetching vouchers:', error);
       toast.error(error?.response?.data?.message || 'Lỗi khi tải danh sách voucher');
     } finally {
-      setLoading(false);
-    }
-  };
+      setLoading(false);
+    }
+  };
 
   const [deleteConfirm, setDeleteConfirm] = useState<{ open: boolean; voucherId: string | null }>({ open: false, voucherId: null });
 
@@ -93,7 +93,7 @@ const VoucherManagement: React.FC = () => {
     if (!deleteConfirm.voucherId) return;
     const voucherId = deleteConfirm.voucherId;
     setDeleteConfirm({ open: false, voucherId: null });
-    
+
     try {
       await voucherApi.deleteVoucher(voucherId);
       toast.success('Đã xóa voucher thành công!');
@@ -115,53 +115,40 @@ const VoucherManagement: React.FC = () => {
     }
   };
 
-  const handleEdit = (voucher: VoucherType) => {
-    setEditingVoucher(voucher);
-    setFormData({
-      ...voucher,
-      startDate: voucher.startDate ? new Date(voucher.startDate).toISOString().split('T')[0] : '',
-      endDate: voucher.endDate ? new Date(voucher.endDate).toISOString().split('T')[0] : '',
-    });
-    
-    // Set selected categories và global cho edit
-    const isGlobalVoucher = (voucher as any).global === true;
-    const categories = (voucher as any).categories || [];
-    
+  const handleEdit = (voucher: VoucherType) => {
+    setEditingVoucher(voucher);
+    setFormData({
+      ...voucher,
+      startDate: voucher.startDate ? new Date(voucher.startDate).toISOString().split('T')[0] : '',
+      endDate: voucher.endDate ? new Date(voucher.endDate).toISOString().split('T')[0] : '',
+    });
+
+    // Set selected categories và global cho edit
+    const isGlobalVoucher = voucher.global === true;
+    const categories = voucher.categories || [];
+
     setIsGlobal(isGlobalVoucher);
     setSelectedCategories(isGlobalVoucher ? [] : categories);
-    
-    setShowForm(true);
-  };
+
+    setShowForm(true);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     try {
-      const submitData: any = {
+      const appliesToAllCategories = isGlobal || selectedCategories.length === 0;
+      const submitData: VoucherType = {
         ...formData,
         startDate: new Date(formData.startDate).toISOString(),
         endDate: new Date(formData.endDate).toISOString(),
+        global: appliesToAllCategories,
+        categories: appliesToAllCategories ? [] : selectedCategories,
       };
 
       // Chỉ gửi maxDiscount khi discountType là "percent"
-      if (submitData.discountType === "percent") {
-        // Giữ nguyên maxDiscount
-      } else {
-        // Không gửi maxDiscount khi là fixed
+      if (submitData.discountType !== "percent") {
         delete submitData.maxDiscount;
-      }
-
-      // Admin: thêm categories hoặc global
-      if (isGlobal) {
-        submitData.global = true;
-        submitData.categories = [];
-      } else if (selectedCategories.length > 0) {
-        submitData.global = false;
-        submitData.categories = selectedCategories;
-      } else {
-        // Nếu không chọn global và không chọn category nào, mặc định là global
-        submitData.global = true;
-        submitData.categories = [];
       }
 
       if (editingVoucher?._id) {
@@ -171,7 +158,7 @@ const VoucherManagement: React.FC = () => {
         await voucherApi.createVoucher(submitData);
         toast.success('Đã tạo voucher thành công!');
       }
-      
+
       setShowForm(false);
       setEditingVoucher(null);
       setSelectedCategories([]);
@@ -196,44 +183,44 @@ const VoucherManagement: React.FC = () => {
       console.error('Error saving voucher:', error);
       toast.error(error?.response?.data?.message || 'Lỗi khi lưu voucher');
     }
-  };
+  };
 
-  // Sắp xếp và lọc vouchers
-  const filteredAndSortedVouchers = useMemo(() => {
-    let filtered = vouchers.filter(voucher =>
-      voucher.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      voucher.description?.toLowerCase().includes(searchTerm.toLowerCase())
-    );
-    
-    // Sắp xếp theo createdAt desc (mới nhất lên trước)
-    filtered.sort((a, b) => {
-      const dateA = (a as any).createdAt ? new Date((a as any).createdAt).getTime() : 0;
-      const dateB = (b as any).createdAt ? new Date((b as any).createdAt).getTime() : 0;
-      return dateB - dateA;
-    });
-    
-    return filtered;
-  }, [vouchers, searchTerm]);
+  // Sắp xếp và lọc vouchers
+  const filteredAndSortedVouchers = useMemo(() => {
+    const filtered = vouchers.filter(voucher =>
+      voucher.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      voucher.description?.toLowerCase().includes(searchTerm.toLowerCase())
+    );
 
-  // Pagination
-  const totalPages = Math.ceil(filteredAndSortedVouchers.length / itemsPerPage);
-  const startIndex = (currentPage - 1) * itemsPerPage;
-  const endIndex = startIndex + itemsPerPage;
-  const paginatedVouchers = filteredAndSortedVouchers.slice(startIndex, endIndex);
+    // Sắp xếp theo createdAt desc (mới nhất lên trước)
+    filtered.sort((a, b) => {
+      const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+      const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+      return dateB - dateA;
+    });
 
-  // Reset page khi search thay đổi
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [searchTerm]);
+    return filtered;
+  }, [vouchers, searchTerm]);
 
-  if (loading) {
-    return (
-      <div className="flex flex-col items-center justify-center py-20">
-        <Loader2 className="w-16 h-16 text-purple-500 animate-spin mb-4" />
-        <p className="text-gray-600 text-lg font-medium">Đang tải voucher...</p>
-      </div>
-    );
-  }
+  // Pagination
+  const totalPages = Math.ceil(filteredAndSortedVouchers.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const paginatedVouchers = filteredAndSortedVouchers.slice(startIndex, endIndex);
+
+  // Reset page khi search thay đổi
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm]);
+
+  if (loading) {
+    return (
+      <div className="flex flex-col items-center justify-center py-20">
+        <Loader2 className="w-16 h-16 text-purple-500 animate-spin mb-4" />
+        <p className="text-gray-600 text-lg font-medium">Đang tải voucher...</p>
+      </div>
+    );
+  }
 
   return (
     <div className="p-4 md:p-6 lg:p-8">
@@ -325,7 +312,7 @@ const VoucherManagement: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody className="bg-white divide-y divide-gray-200">
-                  {paginatedVouchers.map((voucher, index) => (
+                  {paginatedVouchers.map((voucher) => (
                     <tr
                       key={voucher._id}
                       className={`hover:bg-gray-50 transition-all duration-300 ${!voucher.isActive ? 'bg-gray-50 opacity-75' : ''}`}
@@ -430,7 +417,7 @@ const VoucherManagement: React.FC = () => {
                     <Zap size={12} className="text-red-400" /> Giảm giá:
                   </div>
                   <div className="text-right font-bold text-green-600">{formatDiscountValue(voucher)}</div>
-                  
+
                   {/* Min Order Value */}
                   <div className="text-gray-500 font-medium flex items-center gap-1">
                     <DollarSign size={12} className="text-blue-400" /> Đơn tối thiểu:
@@ -442,7 +429,7 @@ const VoucherManagement: React.FC = () => {
                     <Ticket size={12} className="text-yellow-400" /> Giới hạn:
                   </div>
                   <div className="text-right text-gray-700">{voucher.usageLimit > 0 ? `${voucher.usageLimit} lần` : 'Không giới hạn'}</div>
-                  
+
                   {/* Date Range */}
                   <div className="col-span-2 mt-2 pt-2 border-t border-gray-100">
                     <div className="text-gray-500 font-medium flex items-center gap-1 mb-1">
@@ -689,7 +676,7 @@ const VoucherManagement: React.FC = () => {
               {/* Phần chọn loại cửa hàng (chỉ Admin) */}
               <div className="border-2 border-gray-200 rounded-lg md:rounded-xl p-3 md:p-4 bg-gray-50">
                 <label className="block text-xs md:text-sm font-bold text-gray-700 mb-2 md:mb-3">Áp dụng cho cửa hàng</label>
-                
+
                 <div className="mb-3 md:mb-4">
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input
@@ -717,7 +704,7 @@ const VoucherManagement: React.FC = () => {
                     />
                     <span className="text-xs md:text-sm font-semibold text-gray-700">Áp dụng cho loại cửa hàng</span>
                   </label>
-                  
+
                   {!isGlobal && (
                     <div className="ml-4 md:ml-6 border-2 border-gray-300 rounded-lg p-2 md:p-3 bg-white">
                       <p className="text-xs text-gray-500 mb-2 md:mb-3">Chọn loại cửa hàng để áp dụng voucher:</p>

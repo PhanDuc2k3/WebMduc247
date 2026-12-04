@@ -26,10 +26,6 @@ const ProfileFavorites = () => {
             setLoading(false);
         }
     };
-    const handleRemoveFavorite = async () => {
-        // Refetch after removing
-        await fetchFavorites();
-    };
     if (loading) {
         return (_jsx("div", { className: "bg-white rounded-xl md:rounded-2xl shadow p-4 md:p-6 lg:p-8", children: _jsxs("div", { className: "text-center py-8 md:py-12 lg:py-16", children: [_jsx(Clock, { size: 40, className: "mx-auto mb-3 md:mb-4 animate-pulse text-[#4B5563]" }), _jsx("p", { className: "text-gray-500 text-sm md:text-base font-medium", children: "\u0110ang t\u1EA3i y\u00EAu th\u00EDch..." })] }) }));
     }

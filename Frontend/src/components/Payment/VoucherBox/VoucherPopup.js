@@ -1,10 +1,10 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import React, { useState, useEffect } from "react";
-import { X, XCircle } from "lucide-react";
+import { X } from "lucide-react";
 import voucherApi from "../../../api/voucherApi";
 import { toast } from "react-toastify";
 const VoucherPopup = ({ isOpen, onClose, subtotal, shippingFee, selectedItems = [], selectedSystemVoucher, selectedFreeshipVoucher, selectedStoreVoucher, onSelectSystem, onSelectFreeship, onSelectStore, }) => {
-    const [productVouchers, setProductVouchers] = useState([]);
+    const [, setProductVouchers] = useState([]);
     const [freeshipVouchers, setFreeshipVouchers] = useState([]);
     const [storeVouchers, setStoreVouchers] = useState([]);
     const [systemVouchers, setSystemVouchers] = useState([]); // Voucher hệ thống (global)

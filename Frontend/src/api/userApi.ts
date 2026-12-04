@@ -28,14 +28,11 @@ const userApi = {
     });
   },
 
-  // Người dùng gửi yêu cầu mở cửa hàng (seller request)
-// Người dùng gửi yêu cầu mở cửa hàng (seller request)
-requestSeller: (formData: FormData) => {
-  return axiosClient.post("/api/users/seller-request", formData, {
-    headers: { "Content-Type": "multipart/form-data" },
-  });
-},
-
+  // Người dùng gửi yêu cầu mở cửa hàng
+  requestSeller: (formData: FormData) =>
+    axiosClient.post("/api/users/seller-request", formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    }),
 
   // Admin: lấy danh sách tất cả yêu cầu mở cửa hàng
   getAllSellerRequests: () => axiosClient.get("/api/users/seller-requests"),
@@ -51,7 +48,7 @@ requestSeller: (formData: FormData) => {
   deleteUser: (userId: string) => axiosClient.delete(`/api/users/${userId}`),
 
   // Admin: cập nhật thông tin người dùng theo ID
-  updateUser: (userId: string, data: Record<string, any>) =>
+  updateUser: (userId: string, data: Record<string, unknown>) =>
     axiosClient.put(`/api/users/${userId}`, data),
 
   // Admin: khóa tài khoản người dùng

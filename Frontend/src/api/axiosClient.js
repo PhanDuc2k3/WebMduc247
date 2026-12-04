@@ -1,4 +1,4 @@
-import axios, {} from "axios";
+import axios from "axios";
 import { toast } from "react-toastify";
 import userApi from "./userApi";
 import { USE_MOCK_DATA } from "../config/runtime";
@@ -76,7 +76,7 @@ axiosClient.interceptors.response.use((response) => {
                     toastId: `error-400-${message.slice(0, 20)}`, // Dùng message để tạo ID duy nhất
                 });
                 break;
-            case 401:
+            case 401: {
                 // Unauthorized - Chưa đăng nhập hoặc token hết hạn
                 const originalRequest = error.config;
                 // Nếu không có token, yêu cầu đăng nhập
@@ -182,6 +182,7 @@ axiosClient.interceptors.response.use((response) => {
                     }
                     return Promise.reject(err);
                 });
+            }
             case 403:
                 // Forbidden - Không có quyền, tài khoản chưa xác thực, hoặc tài khoản bị ban
                 if (data?.isBanned) {

@@ -161,7 +161,7 @@ export default function ShippingInfo({
           ownerName = ownerRes.data.user.fullName || ownerRes.data.user.name || ownerName;
           ownerAvatar = ownerRes.data.user.avatarUrl || ownerAvatar;
         }
-      } catch (err) {
+      } catch {
         console.warn("Không thể lấy thông tin chủ cửa hàng, sử dụng tên mặc định");
       }
 

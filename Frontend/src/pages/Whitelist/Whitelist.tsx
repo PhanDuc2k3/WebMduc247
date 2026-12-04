@@ -32,10 +32,6 @@ const Whitelist: React.FC = () => {
     }
   };
 
-  const handleRemoveFavorite = () => {
-    // Refetch after removing
-    fetchFavorites();
-  };
 
   const getImageUrl = (img?: string) => {
     if (!img) return "/no-image.png";

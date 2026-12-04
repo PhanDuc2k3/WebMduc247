@@ -68,7 +68,7 @@ const ProfileOrders: React.FC<ProfileOrdersProps> = ({
   }
 
   // state chứa reviews theo productId
-  const [reviews, setReviews] = useState<Record<string, Review[]>>({});
+  const [, setReviews] = useState<Record<string, Review[]>>({});
   
   // Track các productId đã fetch để tránh fetch trùng lặp
   const fetchedProductIdsRef = useRef<Set<string>>(new Set());
@@ -136,7 +136,7 @@ const ProfileOrders: React.FC<ProfileOrdersProps> = ({
     productIds.forEach((productId) => {
       fetchReviews(productId);
     });
-  }, [orders, loading]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [orders, loading]);
 
   const getShippingStatus = (history: StatusHistory[]) => {
     if (!history || history.length === 0) return "Chờ xác nhận";
@@ -527,7 +527,7 @@ const ProfileOrders: React.FC<ProfileOrdersProps> = ({
           const orderId = receiveConfirm.orderId;
           setReceiveConfirm({ open: false, orderId: null });
           try {
-            const response = await orderApi.confirmDelivery(orderId);
+            await orderApi.confirmDelivery(orderId);
             toast.success("Xác nhận nhận hàng thành công!");
             window.location.reload();
           } catch (err: any) {

@@ -1,10 +1,5 @@
 import axiosClient from "./axiosClient";
 
-interface ReviewData {
-  rating: number;
-  comment: string;
-  images?: File[];
-}
 
 const reviewApi = {
   // Tạo review (POST /api/review/:orderId/reviews)

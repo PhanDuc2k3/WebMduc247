@@ -29,10 +29,6 @@ const ProfileFavorites: React.FC = () => {
     }
   };
 
-  const handleRemoveFavorite = async () => {
-    // Refetch after removing
-    await fetchFavorites();
-  };
 
   if (loading) {
     return (

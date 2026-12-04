@@ -2,7 +2,7 @@ import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-run
 // components/Store/StoreHeader.tsx
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Star, Heart, MessageCircle, Loader2, Store, Package, Users, Calendar } from "lucide-react";
+import { Star, Heart, MessageCircle, Loader2, Package, Users, Calendar } from "lucide-react";
 import favoriteApi from "../../../api/favoriteApi";
 import axiosClient from "../../../api/axiosClient";
 import { toast } from "react-toastify";

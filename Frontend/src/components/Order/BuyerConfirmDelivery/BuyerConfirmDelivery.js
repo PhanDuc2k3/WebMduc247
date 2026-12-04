@@ -14,7 +14,7 @@ const BuyerConfirmDelivery = ({ orderId, onConfirm }) => {
         setShowConfirm(false);
         setLoading(true);
         try {
-            const response = await orderApi.confirmDelivery(orderId);
+            await orderApi.confirmDelivery(orderId);
             toast.success(_jsxs("div", { className: "flex items-center gap-2", children: [_jsx(CheckCircle, { className: "text-green-500", size: 18 }), _jsx("span", { children: "X\u00E1c nh\u1EADn nh\u1EADn h\u00E0ng th\u00E0nh c\u00F4ng!" })] }));
             onConfirm();
         }

@@ -1,7 +1,7 @@
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 import React, { useEffect, useState, useMemo } from 'react';
 import promotionApi from '../../../api/promotionApi';
-import { Edit, Trash2, Plus, Search, Tag, Eye, Loader2, Megaphone } from 'lucide-react';
+import { Edit, Trash2, Plus, Search, Eye, Loader2, Megaphone } from 'lucide-react';
 import ConfirmDialog from '../../ui/ConfirmDialog';
 import Pagination from '../Pagination';
 import { toast } from 'react-toastify';
@@ -140,7 +140,7 @@ const PromotionManagement = () => {
     };
     // Sắp xếp và lọc promotions
     const filteredAndSortedPromotions = useMemo(() => {
-        let filtered = promotions.filter((p) => p.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        const filtered = promotions.filter((p) => p.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
             p.description.toLowerCase().includes(searchTerm.toLowerCase()));
         // Sắp xếp theo createdAt desc (mới nhất lên trước)
         filtered.sort((a, b) => {

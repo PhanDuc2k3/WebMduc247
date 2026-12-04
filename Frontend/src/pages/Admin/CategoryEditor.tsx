@@ -1,5 +1,5 @@
 import {useEffect,useState,type FormEvent} from 'react';
-import type {CategoryInput,TaxCategory,TaxCommand,TaxonomyData} from '../../api/taxonomyApi';
+import type {CategoryInput,TaxCommand,TaxonomyData} from '../../api/taxonomyApi';
 const blank:CategoryInput={name:'',slug:'',description:'',parentId:null,sortOrder:0,isActive:true,iconKey:'package',imageKey:null};
 export default function CategoryEditor({data,selected,parentId,canManage,busy,preview}:{data:TaxonomyData;selected:string|null;parentId:string|null;canManage:boolean;busy:boolean;preview:(input:Omit<TaxCommand,'requestId'>)=>void}){
   const row=data.categories.find(c=>c.id===selected),[form,setForm]=useState<CategoryInput>({...blank,parentId}),[reason,setReason]=useState(''),[replacement,setReplacement]=useState('');

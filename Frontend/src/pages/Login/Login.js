@@ -105,7 +105,7 @@ const Login = () => {
                 }, 500);
             }
         }
-        catch (err) {
+        catch {
             // Interceptor đã tự động hiển thị toast và điều hướng cho lỗi needsVerification
             // Không cần xử lý thêm ở đây để tránh trùng lặp
         }
@@ -126,7 +126,7 @@ const Login = () => {
                 setForgotPasswordStep("code");
             }
         }
-        catch (err) {
+        catch {
             // Interceptor đã tự động hiển thị toast cho các lỗi
             // Không cần hiển thị lại toast ở đây
         }
@@ -146,7 +146,7 @@ const Login = () => {
                 setForgotPasswordStep("password");
             }
         }
-        catch (err) {
+        catch {
             // Interceptor đã tự động hiển thị toast cho các lỗi
             // Không cần hiển thị lại toast ở đây
         }
@@ -187,7 +187,7 @@ const Login = () => {
                 setConfirmPassword("");
             }
         }
-        catch (err) {
+        catch {
             // Interceptor đã tự động hiển thị toast cho các lỗi
             // Không cần hiển thị lại toast ở đây
         }
