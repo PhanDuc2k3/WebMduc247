@@ -154,11 +154,27 @@ CI chạy khi push lên nhánh hoặc cập nhật pull request. [Workflow CI](.
 | Kiểm tra | Nội dung |
 | --- | --- |
 | Lint và type check | ESLint và TypeScript trên frontend. Baseline ghi nhận lỗi lint tồn đọng theo file và quy tắc để CI chặn lỗi phát sinh. [Baseline ESLint](Frontend/eslint-suppressions.json) |
-| Unit test | Các workspace backend, Kafka event bus, test frontend và kiểm tra kế hoạch chuyển dữ liệu VPS |
+| Unit test | Các workspace backend, Kafka event bus, test frontend, kế hoạch chuyển dữ liệu và rollback VPS |
 | Integration test | PostgreSQL 17 và MongoDB 7 tạm trong runner. Chạy migration và kiểm thử dữ liệu, HTTP thông báo, thanh toán, tìm kiếm và bộ nhớ chat |
 | Docker build | Sau khi các bước kiểm tra đạt, build image Backend, API Gateway và Web rồi kiểm tra Caddyfile trong image Web |
 
-Khi sửa lỗi lint cũ, có thể chạy `npm run lint -- --prune-suppressions` từ `Frontend` để cập nhật baseline. Quy trình phát hành lên VPS dùng các bước triển khai bên dưới.
+Khi sửa lỗi lint cũ, có thể chạy `npm run lint -- --prune-suppressions` từ `Frontend` để cập nhật baseline.
+
+### CD lên VPS
+
+Sau khi CI của một lần push lên `main` đạt, workflow triển khai đúng commit đã kiểm tra qua SSH. VPS build image riêng cho bản phát hành, cập nhật các container ứng dụng và kiểm tra trang chủ cùng Swagger. Khi cập nhật hoặc kiểm tra thất bại, script thử khôi phục các image ứng dụng đang chạy trước đó. Migration đã áp dụng vào cơ sở dữ liệu được giữ nguyên khi rollback image. [Workflow CD](.github/workflows/deploy.yml) · [Script phát hành](deploy/vps/deploy-release.sh)
+
+**Thiết lập lần đầu** sau khi stack VPS bên dưới đã chạy ổn.
+
+1. Trong GitHub, tạo environment `production`. Đặt `VPS_HOST` và `VPS_USER` trong Variables. Có thể đặt `VPS_PORT` và `VPS_PROJECT_ROOT` nếu khác mặc định `22` và `/opt/webmduc247`.
+2. Thêm hai Secrets vào environment `production`. `VPS_SSH_PRIVATE_KEY` chứa private key của tài khoản triển khai có quyền Docker và quyền ghi vào thư mục dự án. `VPS_SSH_KNOWN_HOSTS` chứa dòng host key đã xác minh của VPS, tương ứng đúng host và cổng SSH.
+3. Sau khi cấu hình xong, đặt **repository variable** `VPS_DEPLOY_ENABLED=true`. Lượt CI thành công tiếp theo từ một lần push trên `main` sẽ kích hoạt CD.
+
+CD dùng lại `deploy/vps/.env` và các volume Compose đang có trên VPS. Bản đang chạy được trỏ bởi `.deploy/current`. Sau lần triển khai tự động đầu tiên, dùng lệnh bên dưới trên VPS để xem trạng thái của bản đang chạy. Khi khôi phục dữ liệu, tạm tắt CD và đợi lượt triển khai đang chạy kết thúc.
+
+```bash
+bash /opt/webmduc247/.deploy/current/deploy/vps/vps.sh ps
+```
 
 ## Triển khai VPS Ubuntu
 
