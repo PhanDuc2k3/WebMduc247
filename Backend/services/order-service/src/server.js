@@ -18,6 +18,7 @@ import { PlatformAdminError } from '../../../packages/contracts/platform-admin.j
 import {AdminApprovalService} from './admin-approval.service.js';
 import {WorkQueueService} from './work-queue.service.js';
 import {WorkQueueWorker} from './work-queue.worker.js';
+import { SupportRequestService } from './support-request.service.js';
 import {userOrderImpact} from './user-impact.service.js';
 import {storeOrderImpact} from './store-admin.service.js';
 import {requireAdminPermission} from '../../../packages/contracts/admin-rbac.js';
@@ -77,6 +78,7 @@ async function imageBody(req){
 }
 export function createHandler(orderService = service, orderLifecycle = lifecycle, returnService = returns) {
   const queueWorker=new WorkQueueWorker(orderService);
+  const support = new SupportRequestService(orderService, inventoryToken);
   return async (req,res) => {
     const origin = req.headers.origin;
     if (origin === frontendOrigin) {
@@ -158,11 +160,20 @@ export function createHandler(orderService = service, orderLifecycle = lifecycle
       }
       if (['POST','PUT','PATCH','DELETE'].includes(req.method) && origin !== frontendOrigin)
         throw new OrderError(403,'ORIGIN_DENIED','Origin không hợp lệ.');
+      if (req.method === 'POST' && path === '/support/requests') {
+        const { id, created } = await support.create(await body(req), req.socket.remoteAddress);
+        return send(res, created ? 201 : 200, { id });
+      }
       if (!/^Bearer\s+\S+$/i.test(req.headers.authorization || ''))
         throw new OrderError(401,'UNAUTHORIZED','Vui lòng đăng nhập.');
       const { user } = await orderService.identity('/auth/me',req.headers.authorization);
       const query = Object.fromEntries(url.searchParams);
       if (path.startsWith('/admin/')) {
+        if (req.method === 'GET' && path === '/admin/support/requests')
+          return send(res, 200, await support.list(user, query));
+        const supportRequest = /^\/admin\/support\/requests\/([0-9a-f-]{36})\/handled$/i.exec(path);
+        if (req.method === 'PATCH' && supportRequest)
+          return send(res, 200, await support.markHandled(user, supportRequest[1]));
         const storeImpact=/^\/admin\/stores\/([0-9a-f-]{36})\/impact$/i.exec(path);
         if(req.method==='GET'&&storeImpact)return send(res,200,await storeOrderImpact(orderService.pool,user,storeImpact[1],query));
         const userImpact=/^\/admin\/user-impact\/([0-9a-f-]{36})$/i.exec(path);

@@ -1,17 +1,22 @@
 services:
   identity-db:
+    restart: unless-stopped
     ports:
       - "127.0.0.1:${IDENTITY_DB_PORT:-56434}:5432"
   identity-mail:
+    restart: unless-stopped
     ports:
       - "127.0.0.1:1026:1025"
   identity-objects:
+    restart: unless-stopped
     ports:
       - "127.0.0.1:9002:9000"
       - "127.0.0.1:9003:9001"
   identity-scanner:
+    restart: unless-stopped
     ports:
       - "127.0.0.1:3311:3310"
   chat-mongo:
+    restart: unless-stopped
     ports:
       - "127.0.0.1:27018:27017"

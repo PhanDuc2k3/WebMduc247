@@ -63,7 +63,9 @@ test('seller balances PostgreSQL, concurrent payouts, refunds, bank settlement a
   try{
     await t.test('only verified collections accrue; pending and available follow real return policy',async()=>{
       const unverified=await fixture({verified:false});await seller.syncGroup(unverified.group);
-      assert.equal((await seller.summary(unverified.owner,unverified.store)).pendingMinor,0);
+      const uncollected=await seller.summary(unverified.owner,unverified.store);
+      assert.equal(uncollected.pendingMinor,0);
+      assert.equal(uncollected.netCollectedMinor,0);
       const pending=await fixture();await Promise.all([seller.syncGroup(pending.group),seller.syncGroup(pending.group)]);
       assert.equal((await seller.summary(pending.owner,pending.store)).pendingMinor,100000);
       assert.equal((await seller.summary(pending.owner,pending.store)).availableMinor,0);
@@ -120,6 +122,7 @@ test('seller balances PostgreSQL, concurrent payouts, refunds, bank settlement a
       await assert.rejects(seller.transition(paid.id,'cancel',{},f.owner),{code:'PAYOUT_STATE_CONFLICT'});
       const late=await refund(f,20000);await payment.settleVietqrRefund(late.refund.id,'late-bank-'+randomUUID());
       summary=await seller.summary(f.owner,f.store);assert.equal(summary.debtMinor,20000);assert.equal(summary.paidOutMinor,50000);
+      assert.equal(summary.netCollectedMinor,30000);
       await assert.rejects(seller.request(f.owner,f.store,input(1)),{code:'PAYOUT_BLOCKED'});
     });
     await t.test('journal vouchers always balance and cannot be edited; rollback also discards notifications',async()=>{
@@ -140,6 +143,7 @@ test('seller balances PostgreSQL, concurrent payouts, refunds, bank settlement a
       await pool.query(`INSERT INTO payment_service.refunds(shop_order_id,payment_intent_id,provider,provider_refund_ref,amount_minor,status,reason,idempotency_key,request_hash)
         VALUES($1,$2,'VIETQR',$3,50000,'SUCCEEDED','Historical return',$4,'test')`,[f.shop,f.intent,'RF'+randomUUID(),'return:'+returnId+':0']);
       await seller.syncGroup(f.group);assert.equal((await seller.summary(f.owner,f.store)).availableMinor,60000);
+      assert.equal((await seller.summary(f.owner,f.store)).netCollectedMinor,60000);
       await seller.syncGroup(f.group);assert.equal((await seller.summary(f.owner,f.store)).availableMinor,60000);
     });
     await t.test('bank failures release funds only on a verified terminal result; reused bank references roll back',async()=>{

@@ -69,7 +69,8 @@ export default function ProductList() {
   const [categories, setCategories] = useState<CategoryNode[]>([]);
   const [products, setProducts] = useState<CatalogItem[]>([]);
   const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const [requestStatus, setRequestStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [attempt, setAttempt] = useState(0);
   const [view, setView] = useState<"grid" | "list">("grid");
   const [search, setSearch] = useState(params.get("search") || "");
   const [minPrice, setMinPrice] = useState(params.get("minPrice") || "");
@@ -92,7 +93,7 @@ export default function ProductList() {
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
+    setRequestStatus("loading");
     const current = new URLSearchParams(filterKey);
     const options: ProductQuery = {
       page,
@@ -111,16 +112,15 @@ export default function ProductList() {
     (keyword
       ? catalogApi.searchProducts({ ...filters, q: keyword })
       : catalogApi.listProducts(options))
-      .then(result => { if (active) { setProducts(result.products); setTotal(result.total); } })
-      .catch(error => {
-        if (active) {
-          setProducts([]); setTotal(0);
-          toast.error(error instanceof Error ? error.message : "Không thể tải sản phẩm.", { containerId: "general-toast", toastId: "catalog-list-error" });
-        }
+      .then(result => {
+        if (!active) return;
+        setProducts(result.products);
+        setTotal(result.total);
+        setRequestStatus("ready");
       })
-      .finally(() => { if (active) setLoading(false); });
+      .catch(() => { if (active) setRequestStatus("error"); });
     return () => { active = false; };
-  }, [filterKey, page]);
+  }, [filterKey, page, attempt]);
 
   function updateFilters(changes: Record<string, string>) {
     const next = new URLSearchParams(params);
@@ -202,9 +202,17 @@ export default function ProductList() {
       </aside>
 
       <main className="catalog-results" id="catalog-results">
-        <div className="catalog-toolbar"><div><strong>{loading ? "Đang tải..." : `${total.toLocaleString("vi-VN")} sản phẩm`}</strong></div><div><span>Sắp xếp</span><select aria-label="Sắp xếp sản phẩm" value={params.get("sort") || "relevance"} onChange={event => updateFilters({ sort: event.target.value })}><option value="relevance">Liên quan nhất</option><option value="newest">Mới nhất</option><option value="price_asc">Giá tăng dần</option><option value="price_desc">Giá giảm dần</option></select><button type="button" className={view === "grid" ? "is-active" : ""} aria-label="Xem dạng lưới" aria-pressed={view === "grid"} onClick={() => setView("grid")}><Grid2X2 /></button><button type="button" className={view === "list" ? "is-active" : ""} aria-label="Xem dạng danh sách" aria-pressed={view === "list"} onClick={() => setView("list")}><List /></button></div></div>
-        {loading ? <div className="catalog-loading" role="status"><PackageSearch /><span>Đang tải sản phẩm...</span></div> : products.length ? <div className={`catalog-grid${view === "list" ? " is-list" : ""}`}>{products.map(product => <CatalogProductCard key={product.id} product={product} />)}</div> : <div className="catalog-empty"><PackageSearch /><h2>Không có sản phẩm phù hợp</h2><p>Hãy thử điều chỉnh bộ lọc hoặc tìm kiếm khác.</p></div>}
-        {!loading && <div className="catalog-pagination"><span>Hiển thị {first}–{last} trong {total.toLocaleString("vi-VN")} sản phẩm</span>{pageCount > 1 && <CatalogPagination page={page} count={pageCount} onChange={goToPage} />}</div>}
+        <div className="catalog-toolbar"><div>{requestStatus === "ready" && <strong>{total.toLocaleString("vi-VN")} sản phẩm</strong>}</div><div><span>Sắp xếp</span><select aria-label="Sắp xếp sản phẩm" value={params.get("sort") || "relevance"} onChange={event => updateFilters({ sort: event.target.value })}><option value="relevance">Liên quan nhất</option><option value="newest">Mới nhất</option><option value="price_asc">Giá tăng dần</option><option value="price_desc">Giá giảm dần</option></select><button type="button" className={view === "grid" ? "is-active" : ""} aria-label="Xem dạng lưới" aria-pressed={view === "grid"} onClick={() => setView("grid")}><Grid2X2 /></button><button type="button" className={view === "list" ? "is-active" : ""} aria-label="Xem dạng danh sách" aria-pressed={view === "list"} onClick={() => setView("list")}><List /></button></div></div>
+        {requestStatus === "loading" && <div className="catalog-loading" role="status"><PackageSearch aria-hidden="true" /><span>Đang tải sản phẩm...</span></div>}
+        {requestStatus === "error" && <div className="catalog-empty">
+          <PackageSearch aria-hidden="true" />
+          <h2 role="alert">Không thể tải danh sách sản phẩm</h2>
+          <button type="button" className="mt-4 rounded-lg bg-[#476de4] px-4 py-2 text-sm font-bold text-white" onClick={() => setAttempt(value => value + 1)}>Thử lại</button>
+        </div>}
+        {requestStatus === "ready" && (products.length ? <>
+          <div className={`catalog-grid${view === "list" ? " is-list" : ""}`}>{products.map(product => <CatalogProductCard key={product.id} product={product} />)}</div>
+          <div className="catalog-pagination"><span>Hiển thị {first}–{last} trong {total.toLocaleString("vi-VN")} sản phẩm</span>{pageCount > 1 && <CatalogPagination page={page} count={pageCount} onChange={goToPage} />}</div>
+        </> : <div className="catalog-empty"><PackageSearch aria-hidden="true" /><h2>Không có sản phẩm phù hợp</h2><p>Hãy thử điều chỉnh bộ lọc hoặc tìm kiếm khác.</p></div>)}
       </main>
     </div>
 

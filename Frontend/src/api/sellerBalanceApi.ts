@@ -1,7 +1,7 @@
 import {authorizedRequest} from './identityApi';
 const base=import.meta.env.VITE_PAYMENT_API_URL||'http://localhost:5104';
 const request=<T>(path:string,options:{method?:string;body?:unknown}={})=>authorizedRequest<T>(`${base}/api/v2${path}`,options);
-export type SellerBalance={storeId:string;currency:'VND';pendingMinor:number;availableMinor:number;debtMinor:number;
+export type SellerBalance={storeId:string;currency:'VND';pendingMinor:number;availableMinor:number;debtMinor:number;netCollectedMinor:number;
   payoutPendingMinor:number;paidOutMinor:number;blocked:boolean;payoutsEnabled:boolean;lastReconciledAt:string|null;policyDescription:string};
 export type SellerPayout={id:string;storeId:string;amountMinor:number;currency:'VND';bankCode:string;accountMask:string;
   status:'REQUESTED'|'PROCESSING'|'PAID'|'FAILED'|'REJECTED'|'CANCELLED';bankReference:string|null;reason:string|null;createdAt:string;updatedAt:string};

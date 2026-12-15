@@ -7,6 +7,64 @@ servers:
 security:
   - bearerAuth: []
 paths:
+  /support/requests:
+    post:
+      summary: Submit a contact request and receive a reference code
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [requestKey, fullName, email, subject, message]
+              properties:
+                requestKey: { type: string, format: uuid }
+                fullName: { type: string, minLength: 2, maxLength: 120 }
+                email: { type: string, format: email, maxLength: 254 }
+                subject: { type: string, minLength: 3, maxLength: 160 }
+                message: { type: string, minLength: 10, maxLength: 4000 }
+      responses:
+        '201':
+          description: Request saved and available in the support inbox
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id]
+                properties:
+                  id: { type: string, format: uuid }
+        '200': { description: An identical retry returns the original request reference }
+        '400': { description: Invalid fields }
+        '403': { description: Browser origin is not allowed }
+        '409': { description: Request key already used for different content }
+        '429': { description: Too many submissions }
+  /admin/support/requests:
+    get:
+      summary: Read the support inbox with an unrestricted support.manage grant
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string, enum: [open, handled], default: open }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+      responses:
+        '200': { description: Page of support requests and a hasNext flag }
+        '401': { description: Authentication required }
+        '403': { description: Insufficient permission or scope }
+  /admin/support/requests/{supportRequestId}/handled:
+    patch:
+      summary: Mark a support request as handled and record the staff member and time
+      parameters:
+        - name: supportRequestId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Request is marked as handled }
+        '403': { description: Insufficient permission or scope }
+        '404': { description: Support request does not exist }
   /cart:
     get:
       summary: Read buyer cart with live Catalog price, sellability and available stock

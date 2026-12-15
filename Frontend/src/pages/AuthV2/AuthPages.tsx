@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { identityApi } from "../../api/identityApi";
 
 function Card({ title, children }: { title: string; children: ReactNode }) {
@@ -77,10 +77,20 @@ export function RegisterV2() {
 }
 
 function useEmailLink() {
-  const [email] = useState(() => new URLSearchParams(window.location.search).get("email") || "");
-  const [linkToken] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get("token") || "");
-  useEffect(() => { if (window.location.hash) window.history.replaceState(null, "", window.location.pathname + window.location.search); }, []);
-  return { email, linkToken };
+  const { pathname, search, hash } = useLocation();
+  const navigate = useNavigate();
+  const email = new URLSearchParams(search).get("email") || "";
+  const token = new URLSearchParams(hash.slice(1)).get("token");
+  const [verification, setVerification] = useState<{ email: string; token: string } | null>(null);
+
+  useEffect(() => {
+    if (!token) return;
+    setVerification({ email, token });
+    // Keep the verification token in memory after removing it from the URL.
+    navigate({ pathname, search }, { replace: true });
+  }, [email, navigate, pathname, search, token]);
+
+  return { email, linkToken: token || (verification?.email === email ? verification.token : "") };
 }
 
 export function VerifyEmailV2() {

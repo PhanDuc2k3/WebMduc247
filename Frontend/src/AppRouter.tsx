@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Link, Routes, Route, Navigate } from "react-router-dom";
 import Layout from "./Layouts/Layout";
 import PlatformAdminShell from "./pages/Admin/PlatformAdminShell";
 import AdminSecurityPage from "./pages/Admin/AdminSecurityPage";
@@ -45,6 +45,7 @@ import NewPage from "./pages/New/NewPage"
 import PromotionDetail from "./pages/Promotion/PromotionDetail"
 import FlashSalesV2 from "./pages/Promotion/FlashSalesV2"
 import SupportPage from "./pages/Support/SupportPage"
+import PlatformSupport from "./pages/Admin/PlatformSupport";
 import Whitelist from "./pages/Whitelist/Whitelist"
 import WalletPageV2 from "./pages/Wallet/WalletPageV2"
 import BuyerWallet from "./pages/Wallet/BuyerWallet"
@@ -104,6 +105,13 @@ const AppRouter = () => (
       <Route path="/notifications" element={<Notifications />} />
       <Route path="/privacy" element={<Privacy />} />
       <Route path="/terms" element={<Terms />} />
+      <Route path="*" element={
+        <section className="mx-auto max-w-xl px-4 py-16 text-center">
+          <h1 className="text-3xl font-extrabold text-[#172a49]">404 · Không tìm thấy trang</h1>
+          <p className="mt-3 text-slate-600">Liên kết có thể đã thay đổi hoặc được nhập sai.</p>
+          <Link to="/" className="mt-6 inline-flex rounded-lg bg-[#476de4] px-5 py-3 text-sm font-bold text-white">Về trang chủ</Link>
+        </section>
+      } />
     </Route>
 
     <Route path="/s" element={<Navigate to="/login" />} />
@@ -127,6 +135,7 @@ const AppRouter = () => (
       <Route path="orders" element={<PlatformRecords key="orders" resource="orders" />} />
       <Route path="returns" element={<PlatformReturns />} />
       <Route path="cases" element={<PlatformCases />} />
+      <Route path="support" element={<PlatformSupport />} />
       <Route path="return-exceptions" element={<ReturnExceptions />} />
       <Route path="case-reports" element={<CaseReports />} />
       <Route path="audit" element={<PlatformAudit />} />
