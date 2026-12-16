@@ -137,9 +137,12 @@ export class SellerBalanceService {
     const ctx=await this.owner(storeId,userId);
     return this.transaction(storeId,async db=>{
       const balance=await this.balances(db,storeId);
-      const checked=(await db.query('SELECT max(checked_at) AS checked_at FROM payment_service.seller_receivables WHERE store_id=$1',[storeId])).rows[0];
+      const totals=(await db.query(`SELECT max(checked_at) AS checked_at,
+        coalesce(sum(principal_minor - refunded_minor), 0) AS net_collected_minor
+        FROM payment_service.seller_receivables WHERE store_id=$1`,[storeId])).rows[0];
       const blocked=ctx.blocked||await this.pendingRefund(db,storeId)||balance.debtMinor>0;
-      return {storeId,currency:'VND',...balance,blocked,payoutsEnabled:Boolean(this.encryptionKey),lastReconciledAt:checked.checked_at,
+      return {storeId,currency:'VND',...balance,blocked,payoutsEnabled:Boolean(this.encryptionKey),
+        lastReconciledAt:totals.checked_at,netCollectedMinor:money(totals.net_collected_minor),
         policy:'SELLER_PRINCIPAL_V1',policyDescription:'Tiền hàng đã thu, không gồm phí vận chuyển; trừ hoàn tiền trước khi thanh toán. Chỉ khả dụng sau hạn trả hàng và khi không còn hồ sơ cần xử lý.'};
     });
   }

@@ -1,6 +1,6 @@
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { identityApi } from "../../api/identityApi";
 function Card({ title, children }) {
     return _jsx("main", { className: "min-h-screen bg-gradient-to-br from-slate-100 via-white to-slate-200 flex items-center justify-center p-4", children: _jsxs("section", { className: "w-full max-w-md bg-white border border-slate-200 rounded-2xl shadow-xl p-7 space-y-6", children: [_jsxs("div", { className: "text-center", children: [_jsx(Link, { to: "/", className: "font-extrabold text-2xl text-slate-700", children: "MDUC247" }), _jsx("h1", { className: "text-xl font-bold mt-4", children: title })] }), children] }) });
@@ -69,11 +69,19 @@ export function RegisterV2() {
     return _jsxs(Card, { title: "T\u1EA1o t\u00E0i kho\u1EA3n", children: [_jsxs("form", { onSubmit: submit, className: "space-y-4", children: [_jsx(Field, { label: "H\u1ECD t\u00EAn", value: fullName, onChange: setFullName }), _jsx(Field, { label: "Email", type: "email", value: email, onChange: setEmail }), _jsx(Field, { label: "M\u1EADt kh\u1EA9u (\u00EDt nh\u1EA5t 8 k\u00FD t\u1EF1, c\u00F3 ch\u1EEF th\u01B0\u1EDDng v\u00E0 k\u00FD t\u1EF1 \u0111\u1EB7c bi\u1EC7t)", type: "password", minLength: 8, value: password, onChange: setPassword }), _jsx(Field, { label: "X\u00E1c nh\u1EADn m\u1EADt kh\u1EA9u", type: "password", minLength: 8, value: confirmPassword, onChange: setConfirmPassword }), _jsx(Feedback, { error: error, message: message }), _jsx(Submit, { busy: busy, children: "\u0110\u0103ng k\u00FD" })] }), _jsxs("p", { className: "text-center text-sm", children: ["\u0110\u00E3 c\u00F3 t\u00E0i kho\u1EA3n? ", _jsx(Link, { to: "/login", className: "underline", children: "\u0110\u0103ng nh\u1EADp" })] })] });
 }
 function useEmailLink() {
-    const [email] = useState(() => new URLSearchParams(window.location.search).get("email") || "");
-    const [linkToken] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get("token") || "");
-    useEffect(() => { if (window.location.hash)
-        window.history.replaceState(null, "", window.location.pathname + window.location.search); }, []);
-    return { email, linkToken };
+    const { pathname, search, hash } = useLocation();
+    const navigate = useNavigate();
+    const email = new URLSearchParams(search).get("email") || "";
+    const token = new URLSearchParams(hash.slice(1)).get("token");
+    const [verification, setVerification] = useState(null);
+    useEffect(() => {
+        if (!token)
+            return;
+        setVerification({ email, token });
+        // Keep the verification token in memory after removing it from the URL.
+        navigate({ pathname, search }, { replace: true });
+    }, [email, navigate, pathname, search, token]);
+    return { email, linkToken: token || (verification?.email === email ? verification.token : "") };
 }
 export function VerifyEmailV2() {
     const { email, linkToken } = useEmailLink();

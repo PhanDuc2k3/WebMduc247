@@ -8,6 +8,7 @@ const routePermissions:Record<string,string[]>={
   '/admin/payments':['finance.view_sensitive'],'/admin/refunds':['finance.view_sensitive'],
   '/admin/inventory':['inventory.read'],'/admin/chat-reports':['moderation.read'],
   '/admin/categories':['taxonomy.read'],
+  '/admin/support':['support.manage'],
   '/admin/user-workflows':['users.appeals.read','privacy.read','users.notes.manage'],
   '/admin/work-queue':['orders.read','cases.read','returns.read','refunds.read','moderation.read'],'/admin/finance':['finance.view_sensitive'],
   '/admin/users':['users.read'],'/admin/stores':['stores.read'],'/admin/products':['products.read'],'/admin/orders':['orders.read'],

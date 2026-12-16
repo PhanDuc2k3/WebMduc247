@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import { toast } from "react-toastify";
 import ContentBreadcrumb from "../../components/ui/ContentBreadcrumb";
 import { catalogApi, type CatalogItem, type CatalogStore, type ProductInput, type StoreInput } from "../../api/catalogApi";
+import { orderV2Api, vnd } from "../../api/orderV2Api";
+import { sellerBalanceApi } from "../../api/sellerBalanceApi";
 import SellerPromotionPanel from "../../components/MyStore/SellerPromotionPanel";
 import SellerGovernancePanel from '../../components/MyStore/SellerGovernancePanel';
 import FormerStoreNotices from '../../components/MyStore/FormerStoreNotices';
@@ -11,6 +13,45 @@ const empty: StoreInput = { name: "", slug: "", description: "", logoUrl: "", ba
 const fieldClass = "mt-1 w-full rounded-xl border border-[#dce3ee] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#476de4]";
 const buttonClass = "rounded-xl bg-[#476de4] px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50";
 const cardClass = "rounded-2xl border border-[#e8edf5] bg-white p-5 shadow-sm sm:p-6";
+
+function SellerOverview({ storeId, role, productCount }: {
+  storeId: string; role: CatalogStore["role"]; productCount: number | null;
+}) {
+  const canViewRevenue = role === "owner";
+  const [attempt, setAttempt] = useState(0);
+  const [stats, setStats] = useState<{ orders: number | null; revenue: number | null } | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    setStats(null);
+    Promise.allSettled([
+      orderV2Api.sellerOrders(storeId, { limit: 1 }),
+      canViewRevenue ? sellerBalanceApi.summary(storeId) : null,
+    ]).then(([orders, balance]) => {
+      if (!active) return;
+      setStats({
+        orders: orders.status === "fulfilled" ? orders.value.total : null,
+        revenue: balance.status === "fulfilled" ? balance.value?.netCollectedMinor ?? null : null,
+      });
+    });
+    return () => { active = false; };
+  }, [storeId, canViewRevenue, attempt]);
+
+  return <section className={cardClass} aria-labelledby="seller-overview-title">
+    <h2 id="seller-overview-title" className="text-xl font-bold">Tổng quan shop</h2>
+    <dl className="mt-3 grid gap-2 text-sm">
+      <div className="flex justify-between gap-3"><dt>Sản phẩm</dt><dd>{productCount?.toLocaleString("vi-VN") ?? "—"}</dd></div>
+      <div className="flex justify-between gap-3"><dt>Tổng số đơn</dt><dd>{stats?.orders?.toLocaleString("vi-VN") ?? "—"}</dd></div>
+      {canViewRevenue && <div className="flex justify-between gap-3"><dt>Doanh thu đã thu</dt><dd>{stats?.revenue == null ? "—" : vnd(stats.revenue)}</dd></div>}
+    </dl>
+    {canViewRevenue && <p className="mt-2 text-sm text-[#586a84]">Tiền hàng đã thu sau hoàn tiền, không gồm phí vận chuyển.</p>}
+    {!stats && <p role="status" className="mt-2 text-sm">Đang tải thống kê...</p>}
+    {stats && (stats.orders === null || (canViewRevenue && stats.revenue === null)) && <div className="mt-2 text-sm">
+      <p role="alert">Một số chỉ số tạm thời không tải được.</p>
+      <button type="button" className="mt-2 font-bold text-[#476de4]" onClick={() => setAttempt(value => value + 1)}>Thử lại</button>
+    </div>}
+  </section>;
+}
 
 export default function MyStore() {
   const [stores, setStores] = useState<CatalogStore[]>([]);
@@ -25,7 +66,7 @@ export default function MyStore() {
   const [inviteToken, setInviteToken] = useState("");
   const [acceptToken, setAcceptToken] = useState("");
   const [hours, setHours] = useState("");
-  const [overview, setOverview] = useState<{ productCount: number | null; pendingOrderCount: number | null; recognizedRevenue: number | null } | null>(null);
+  const [productCount, setProductCount] = useState<number | null>(null);
   const [products, setProducts] = useState<CatalogItem[]>([]);
   const [productForm, setProductForm] = useState<ProductInput>({ name: "", description: "", price: 0, stock: 0, imageUrl: "", status: "draft" });
   const [productImage, setProductImage] = useState<File | null>(null);
@@ -47,7 +88,7 @@ export default function MyStore() {
     let active = true;
     Promise.all([catalogApi.manage(selected), catalogApi.overview(selected), catalogApi.members(selected), catalogApi.products(selected)]).then(([detail, summary, people, listing]) => {
       if (!active) return;
-      setStore(detail.store); setOverview(summary.metrics); setMembers(people.members); setProducts(listing.products);
+      setStore(detail.store); setProductCount(summary.metrics.productCount); setMembers(people.members); setProducts(listing.products);
       setHours(typeof detail.store.businessHours?.text === "string" ? detail.store.businessHours.text : "");
       setForm({ name: detail.store.name, description: detail.store.description, logoUrl: detail.store.logoUrl || "",
         bannerUrl: detail.store.bannerUrl || "", category: detail.store.category || "", contactEmail: detail.store.contactInfo?.email || "",
@@ -91,7 +132,7 @@ export default function MyStore() {
         catch (error) { toast.warning(error instanceof Error ? `Đã tạo bản nháp; tải ảnh thất bại: ${error.message}` : "Đã tạo bản nháp; tải ảnh thất bại.", { containerId: "general-toast" }); }
       }
       setProducts((await catalogApi.products(store.id)).products);
-      setOverview((await catalogApi.overview(store.id)).metrics);
+      setProductCount((await catalogApi.overview(store.id)).metrics.productCount);
       setProductForm({ name: "", description: "", price: 0, stock: 0, imageUrl: "", status: "draft" });
       setProductImage(null);
       toast.success("Đã thêm sản phẩm.", { containerId: "general-toast" });
@@ -105,7 +146,7 @@ export default function MyStore() {
       {stores.length > 0 && <div className="mb-6 flex flex-wrap items-center gap-3"><label className="text-sm font-bold" htmlFor="seller-store-select">Shop đang quản lý</label><select id="seller-store-select" className="rounded-xl border border-[#dce3ee] bg-white px-3 py-2" value={selected} onChange={event => { setSelected(event.target.value); setCreating(false); }}>{stores.map(item => <option key={item.id} value={item.id}>{item.name} ({item.role === "owner" ? "Chủ shop" : "Nhân viên"})</option>)}</select></div>}
       {!stores.length && !creating && <div className={cardClass}><h2 className="text-xl font-bold">Bắt đầu bán hàng</h2><p className="mt-2 text-[#718099]">Tạo cửa hàng để quản lý thông tin và nhân sự.</p><button className={`mt-5 ${buttonClass}`} type="button" onClick={() => setCreating(true)}>Đăng ký shop</button></div>}
       {creating && <section className={cardClass}><h2 className="mb-4 text-xl font-bold">Đăng ký shop</h2><StoreFields form={form} update={update} onSubmit={create} busy={busy} creating /><button type="button" className="mt-3 text-sm text-[#718099]" onClick={() => setCreating(false)}>Hủy</button></section>}
-      {store && !creating && <div className="grid gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(280px,1fr)]"><div className="space-y-6">
+      {store && store.id === selected && !creating && <div className="grid gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(280px,1fr)]"><div className="space-y-6">
         {store.role==='owner'&&<section className={cardClass}><h2 className="text-xl font-bold">Số dư người bán</h2><p className="mt-2 text-sm text-[#718099]">Theo dõi tiền chờ đối soát, tiền khả dụng và yêu cầu thanh toán về ngân hàng.</p><Link to={`/mystore/${store.id}/balance`} className="mt-4 inline-block font-bold text-[#476de4]">Xem số dư & thanh toán →</Link></section>}
         {store.role==='owner'&&<SellerGovernancePanel key={store.id} storeId={store.id} registrationStatus={store.registrationStatus} refresh={async()=>{setStore((await catalogApi.manage(store.id)).store);await loadStores(store.id);}}/>}
         <section className={cardClass}><div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-xl font-bold">{store.name}</h2><p className="text-sm text-[#718099]">/{store.slug} · {store.status === "active" ? "Đang hoạt động" : "Tạm ngừng nhận đơn"}</p></div><Link className="text-sm font-bold text-[#476de4]" to={`/store/${store.slug}`}>Xem trang công khai →</Link></div></section>
@@ -116,7 +157,8 @@ export default function MyStore() {
           {store.role === "owner" && <form className="mt-5 flex flex-wrap gap-2" onSubmit={event => { event.preventDefault(); void act(async () => { const result = await catalogApi.invite(store.id, inviteEmail); setInviteToken(result.token); setInviteEmail(""); toast.success("Đã tạo lời mời.", { containerId: "general-toast" }); }); }}><input className={`${fieldClass} flex-1`} type="email" placeholder="Email nhân viên" value={inviteEmail} onChange={event => setInviteEmail(event.target.value)} required /><button className={buttonClass} disabled={busy}>Tạo lời mời</button></form>}
           {inviteToken && <div className="mt-4 rounded-xl bg-[#f4f7fb] p-3 text-sm"><p>Gửi mã này cho nhân viên (hiệu lực 7 ngày):</p><code className="mt-1 block break-all">{inviteToken}</code></div>}
         </section>
-      </div><aside className="space-y-6"><section className={cardClass}><h2 className="text-xl font-bold">Đơn hàng</h2><p className="mt-2 text-sm text-[#718099]">Xác nhận, chuẩn bị và bàn giao đơn của shop.</p><Link to={`/mystore/${selected}/orders`} className="mt-4 inline-block font-bold text-[#476de4]">Quản lý đơn hàng →</Link></section><section className={cardClass}><h2 className="text-xl font-bold">Tổng quan shop</h2><p className="mt-3 text-sm">Sản phẩm: {overview?.productCount ?? "—"}</p><p className="mt-2 text-sm text-[#718099]">Thống kê đơn và doanh thu trên dashboard đang chờ kết nối dữ liệu tổng hợp.</p></section>
+      </div><aside className="space-y-6"><section className={cardClass}><h2 className="text-xl font-bold">Đơn hàng</h2><p className="mt-2 text-sm text-[#718099]">Xác nhận, chuẩn bị và bàn giao đơn của shop.</p><Link to={`/mystore/${selected}/orders`} className="mt-4 inline-block font-bold text-[#476de4]">Quản lý đơn hàng →</Link></section>
+        <SellerOverview key={store.id} storeId={store.id} role={store.role} productCount={productCount} />
         {store.role === "owner" && <section className={cardClass}><h2 className="text-xl font-bold">Trạng thái nhận đơn</h2><p className="mt-2 text-sm text-[#718099]">Khi tạm ngừng, shop sẽ không xuất hiện trong danh sách công khai.</p><button type="button" className={`mt-4 ${buttonClass}`} disabled={busy} onClick={() => void act(async () => { const next = await catalogApi.settings(store.id, { acceptingOrders: !store.acceptingOrders }); setStore(next.store); await loadStores(store.id); toast.success(next.store.acceptingOrders ? "Shop đã hoạt động lại." : "Shop đã tạm ngừng.", { containerId: "general-toast" }); })}>{store.acceptingOrders ? "Tạm ngừng shop" : "Hoạt động lại"}</button></section>}
       </aside></div>}
       <section className={`mt-6 ${cardClass}`}><h2 className="text-lg font-bold">Nhận lời mời tham gia shop</h2><form className="mt-3 flex flex-wrap gap-2" onSubmit={event => { event.preventDefault(); void act(async () => { const result = await catalogApi.acceptInvite(acceptToken); await loadStores(result.storeId); setAcceptToken(""); toast.success("Đã tham gia shop.", { containerId: "general-toast" }); }); }}><input className={`${fieldClass} flex-1`} placeholder="Mã lời mời" value={acceptToken} onChange={event => setAcceptToken(event.target.value)} required /><button className={buttonClass} disabled={busy}>Tham gia</button></form></section>

@@ -111,10 +111,10 @@ Từ `Backend`, chuẩn bị cấu hình local và chạy các dịch vụ bằn
 
 ```sh
 npm run dev -- --check
-docker compose -p backend-v2-dev --env-file .env.development.local -f docker-compose.yml -f docker-compose.dev.yml -f compose.dev.yaml --profile dev up -d --build api-gateway identity-service catalog-service order-service payment-service engagement-service chat-service identity-scanner identity-mail
+docker compose -p backend-v2-dev --env-file .env.development.local -f docker-compose.yml -f docker-compose.dev.yml -f compose.dev.yaml --profile dev up --build --wait --wait-timeout 180 api-gateway identity-service catalog-service order-service payment-service engagement-service chat-service identity-scanner identity-mail
 ```
 
-Container chạy migration khi khởi động và dùng Nodemon theo dõi mã nguồn. Sau khi thêm migration, chạy migration hoặc khởi động lại dịch vụ liên quan. Để dùng Kafka cho thông báo, thêm `-f compose.kafka.yaml` ngay sau `-f compose.dev.yaml`. [Compose development](Backend/compose.dev.yaml) · [Overlay Kafka](Backend/compose.kafka.yaml)
+Các dịch vụ dùng PostgreSQL chờ kết nối thành công rồi mới chạy migration. Docker kiểm tra cổng của từng dịch vụ Node và tự khởi động lại container nếu tiến trình bị thoát. Sau khi áp dụng cấu hình bằng lệnh trên, có thể dừng và bật lại nhóm `backend-v2-dev` trong Docker Desktop. Sau khi thêm migration, chạy migration hoặc khởi động lại dịch vụ liên quan. Để dùng Kafka cho thông báo, thêm `-f compose.kafka.yaml` ngay sau `-f compose.dev.yaml`. [Compose development](Backend/compose.dev.yaml) · [Overlay Kafka](Backend/compose.kafka.yaml)
 
 ## Swagger API Documentation
 

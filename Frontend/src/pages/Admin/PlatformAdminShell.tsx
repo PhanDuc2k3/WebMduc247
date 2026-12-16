@@ -22,6 +22,7 @@ const links = [
   { path: '/admin/orders', label: 'Đơn hàng', icon: ShoppingBag },
   { path: '/admin/returns', label: 'Trả hàng', icon: Undo2 },
   { path: '/admin/cases', label: 'Ticket & khiếu nại', icon: ScrollText },
+  { path: '/admin/support', label: 'Yêu cầu hỗ trợ', icon: ScrollText },
   { path: '/admin/return-exceptions', label: 'Ngoại lệ trả hàng', icon: ShieldCheck },
   { path: '/admin/case-reports', label: 'Báo cáo hậu mãi', icon: ScrollText },
   { path: '/admin/storefront', label: 'Giao diện trang chủ', icon: PanelsTopLeft },

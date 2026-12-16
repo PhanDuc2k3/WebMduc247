@@ -22,14 +22,34 @@ x-dev-source-mounts: &dev-source-mounts
     target: /app/docs/api
     read_only: true
 
-x-dev-build: &dev-build
-  context: .
-  dockerfile: Dockerfile.dev
+x-dev-service: &dev-service
+  build:
+    context: .
+    dockerfile: Dockerfile.dev
+  image: mduc247/backend-v2-dev:local
+  init: true
+  restart: unless-stopped
+  healthcheck:
+    test:
+      - CMD
+      - node
+      - -e
+      - >-
+        const env = process.env;
+        const port = env.API_GATEWAY_PORT || env.IDENTITY_PORT || env.CATALOG_PORT ||
+          env.ORDER_PORT || env.PAYMENT_PORT || env.ENGAGEMENT_PORT || env.CHAT_PORT || 5101;
+        const socket = require('node:net').connect(Number(port), '127.0.0.1');
+        socket.once('connect', () => socket.destroy());
+        socket.once('error', () => process.exit(1));
+        socket.setTimeout(3000, () => process.exit(1));
+    interval: 5s
+    timeout: 4s
+    start_period: 120s
+    retries: 5
 
 services:
   api-gateway:
-    build: *dev-build
-    image: mduc247/backend-v2-dev:local
+    <<: *dev-service
     volumes:
       - *packages-mount
       - type: bind
@@ -38,8 +58,7 @@ services:
         read_only: true
 
   identity-service:
-    build: *dev-build
-    image: mduc247/backend-v2-dev:local
+    <<: *dev-service
     volumes:
       - *services-mount
       - *packages-mount
@@ -57,8 +76,7 @@ services:
     command: ["node", "scripts/docker-dev.mjs", "identity-service"]
 
   catalog-service:
-    build: *dev-build
-    image: mduc247/backend-v2-dev:local
+    <<: *dev-service
     volumes:
       - *services-mount
       - *packages-mount
@@ -77,32 +95,28 @@ services:
     command: ["node", "scripts/docker-dev.mjs", "catalog-service"]
 
   order-service:
-    build: *dev-build
-    image: mduc247/backend-v2-dev:local
+    <<: *dev-service
     volumes: *dev-source-mounts
     environment:
       NODE_ENV: development
     command: ["node", "scripts/docker-dev.mjs", "order-service"]
 
   payment-service:
-    build: *dev-build
-    image: mduc247/backend-v2-dev:local
+    <<: *dev-service
     volumes: *dev-source-mounts
     environment:
       NODE_ENV: development
     command: ["node", "scripts/docker-dev.mjs", "payment-service"]
 
   engagement-service:
-    build: *dev-build
-    image: mduc247/backend-v2-dev:local
+    <<: *dev-service
     volumes: *dev-source-mounts
     environment:
       NODE_ENV: development
     command: ["node", "scripts/docker-dev.mjs", "engagement-service"]
 
   chat-service:
-    build: *dev-build
-    image: mduc247/backend-v2-dev:local
+    <<: *dev-service
     volumes:
       - *services-mount
       - *packages-mount
