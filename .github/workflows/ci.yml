@@ -124,6 +124,7 @@ jobs:
         run: |
           export IDENTITY_TEST_DATABASE_URL="$CI_POSTGRES_URL"
           export CATALOG_TEST_DATABASE_URL="$CI_POSTGRES_URL"
+          export CHECKOUT_TEST_DATABASE_URL="$CI_POSTGRES_URL"
           export REVIEW_RETURN_TEST_DATABASE_URL="$CI_POSTGRES_URL"
           export PAYMENT_DATABASE_URL="$CI_POSTGRES_URL"
           export SELLER_BALANCE_TEST_DATABASE_URL="$CI_POSTGRES_URL"
@@ -139,6 +140,7 @@ jobs:
             services/catalog-service/tests/store.integration.test.js \
             services/catalog-service/tests/product-search.test.js \
             tests/e2e/review-return.integration.test.js \
+            tests/e2e/checkout-concurrency.integration.test.js \
             services/payment-service/tests/seller-balances.test.js \
             services/payment-service/tests/buyer-wallet.test.js \
             services/engagement-service/tests/notification.integration.test.js \

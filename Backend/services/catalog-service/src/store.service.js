@@ -132,6 +132,11 @@ export class StoreService {
     return { stores: result.rows.map(publicStore), page, limit: pageLimit, total: count.rows[0].total };
   }
   async publicBySlug(slug) {
+    const [store] = await this.publicStores([], slug);
+    if (!store) throw new StoreError(404, 'STORE_NOT_FOUND', 'Không tìm thấy cửa hàng.');
+    return store;
+  }
+  async publicStores(ids, slug = null) {
     const { rows } = await this.pool.query(`WITH RECURSIVE active_categories AS (
       SELECT id FROM catalog.categories WHERE parent_id IS NULL AND is_active=true
       UNION ALL SELECT c.id FROM catalog.categories c JOIN active_categories a ON c.parent_id=a.id WHERE c.is_active=true)
@@ -140,9 +145,10 @@ export class StoreService {
         AND (p.category_id IS NULL OR p.category_id IN (SELECT id FROM active_categories))
         AND EXISTS (SELECT 1 FROM catalog.product_variants v LEFT JOIN catalog.inventory i ON i.variant_id=v.id
           WHERE v.product_id=p.id AND v.status='active' AND coalesce(i.on_hand-i.reserved,v.stock)>0)) AS product_count FROM catalog.stores s
-      JOIN catalog.store_settings t ON t.store_id=s.id WHERE s.slug=$1 AND s.status='active'`, [slug]);
-    if (!rows[0]) throw new StoreError(404, 'STORE_NOT_FOUND', 'Không tìm thấy cửa hàng.');
-    return publicStore(rows[0]);
+      JOIN catalog.store_settings t ON t.store_id=s.id
+      WHERE s.status='active' AND (s.id=ANY($1::uuid[]) OR s.slug=$2)
+      ORDER BY array_position($1::uuid[],s.id)`, [ids, slug]);
+    return rows.map(publicStore);
   }
   async checkoutPolicy(storeId) {
     if (!uuid.test(storeId)) throw new StoreError(404, 'STORE_NOT_FOUND', 'Không tìm thấy cửa hàng.');

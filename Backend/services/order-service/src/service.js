@@ -79,23 +79,39 @@ export class OrderService {
   async lines(db, cartId) {
     return (await db.query('SELECT * FROM order_service.cart_items WHERE cart_id=$1 ORDER BY created_at,id', [cartId])).rows;
   }
-  async enrich(line) {
-    try {
-      const quote = await this.inventory('/variants/' + line.variant_id + '/quote?quantity=' + line.quantity);
-      return { id: line.id, variantId: line.variant_id, quantity: line.quantity, selected: line.selected,
-        observedPriceMinor: line.observed_price_minor == null ? null : Number(line.observed_price_minor),
+  async quoteLines(items) {
+    const quotes = [];
+    for (let offset = 0; offset < items.length; offset += 100) {
+      const batch = items.slice(offset, offset + 100);
+      const result = await this.inventory('/variants/quote-batch', 'POST', { items: batch });
+      if (!Array.isArray(result.quotes) || result.quotes.length !== batch.length ||
+        result.quotes.some((quote, index) => quote?.variantId !== batch[index].variantId))
+        throw new OrderError(503, 'INVALID_CATALOG_QUOTE', 'Không thể xác thực dữ liệu sản phẩm.');
+      quotes.push(...result.quotes);
+    }
+    return quotes;
+  }
+  async cartSnapshot(userId, db) {
+    const read = async client => {
+      const cart = await this.cartRow(client, userId);
+      return { cart, lines: await this.lines(client, cart.id) };
+    };
+    const { cart, lines } = db ? await read(db) : await this.transaction(read);
+    const quotes = await this.quoteLines(lines.map(line => ({ variantId: line.variant_id, quantity: line.quantity })));
+    const items = lines.map((line, index) => {
+      const quote = quotes[index];
+      const item = { id: line.id, variantId: line.variant_id, quantity: line.quantity, selected: line.selected };
+      if (quote.error) return { ...item, error: quote.error };
+      return { ...item, observedPriceMinor: line.observed_price_minor == null ? null : Number(line.observed_price_minor),
         ...quote, error: !quote.sellable ? { code: 'SKU_NOT_SELLABLE', message: 'Sản phẩm hiện không nhận đơn.' } :
           !quote.canFulfill ? { code: 'INSUFFICIENT_STOCK', message: 'Số lượng vượt quá tồn khả dụng.', available: quote.available } : null };
-    } catch (error) {
-      if (error.status >= 500) throw error;
-      return { id: line.id, variantId: line.variant_id, quantity: line.quantity, selected: line.selected,
-        error: { code: error.code || 'SKU_NOT_FOUND', message: error.message } };
-    }
+    });
+    return { id: cart.id, version: Number(cart.version), items };
   }
   async cart(userId,withPromotions=true) {
-    const cart = await this.transaction(db => this.cartRow(db, userId));
-    const items = await Promise.all((await this.lines(this.pool, cart.id)).map(line => this.enrich(line)));
-    if(!withPromotions) return { id:cart.id,version:Number(cart.version),items };
+    const cart = await this.cartSnapshot(userId);
+    const { items } = cart;
+    if(!withPromotions) return cart;
     const eligible=items.filter(item=>item.selected&&!item.error);
     if(!eligible.length) return { id:cart.id,version:Number(cart.version),items,promotionUnavailable:false };
     try{
@@ -178,7 +194,7 @@ export class OrderService {
     for (const item of input.items) await this.add(userId, item);
     return this.cart(userId);
   }
-  async calculate(userId, input, bearer, selectedIds) {
+  async calculate(userId, input, bearer, selectedIds, db) {
     if (input.paymentMethod !== 'COD' && !this.onlineMethods.has(input.paymentMethod))
       throw bad('PAYMENT_UNAVAILABLE', 'Phương thức thanh toán chưa khả dụng.');
     const voucherCode=input.voucherCode==null||input.voucherCode===''?null:
@@ -200,7 +216,7 @@ export class OrderService {
       if (error.status >= 500) throw error;
       addressError = { code: error.code || 'ADDRESS_INVALID', message: error.message };
     }
-    const cart = await this.cart(userId,false);
+    const cart = db ? await this.cartSnapshot(userId, db) : await this.cart(userId,false);
     const chosen = cart.items.filter(item => selectedIds ? selectedIds.includes(item.id) : item.selected);
     if (selectedIds && (selectedIds.length !== chosen.length || new Set(selectedIds).size !== selectedIds.length))
       throw bad('INVALID_SELECTION', 'Sản phẩm được chọn không còn trong giỏ.');
@@ -209,7 +225,7 @@ export class OrderService {
     const errors = chosen.filter(item => item.error).map(item => ({ itemId: item.id, variantId: item.variantId, ...item.error }));
     if (addressError) errors.push(addressError);
     const eligible=chosen.filter(item=>!item.error);
-    const firstOrder=(await this.pool.query('SELECT count(*)::int AS count FROM order_service.order_groups WHERE buyer_id=$1',
+    const firstOrder=(await (db || this.pool).query('SELECT count(*)::int AS count FROM order_service.order_groups WHERE buyer_id=$1',
       [userId])).rows[0].count===0;
     let promotion=null,promotionUnavailable=false;
     try{
@@ -325,131 +341,136 @@ export class OrderService {
     if(input.storeVoucherCode)hashInput.storeVoucherCode=input.storeVoucherCode;
     if(input.platformVoucherCode)hashInput.platformVoucherCode=input.platformVoucherCode;
     const hash = createHash('sha256').update(JSON.stringify(hashInput)).digest('hex');
-    const db = await this.pool.connect();
     const reservations = [];
     let promotionsReserved = false;
-    let persisted = false;
+    let commitStarted = false;
+    let placed;
     try {
-      await db.query('BEGIN');
-      await db.query('SELECT pg_advisory_xact_lock(hashtext($1),hashtext($2))', [userId,idempotencyKey]);
-      const existing = (await db.query('SELECT * FROM order_service.checkout_idempotency WHERE user_id=$1 AND idempotency_key=$2',
-        [userId,idempotencyKey])).rows[0];
-      if (existing) {
-        if (existing.request_hash !== hash) throw new OrderError(409, 'IDEMPOTENCY_CONFLICT', 'Khóa này đã dùng với yêu cầu khác.');
-        await db.query('COMMIT');
-        if (existing.result_ref.orders.some(order => order.status === 'CANCELLED'))
-          throw new OrderError(409, 'CHECKOUT_FAILED', 'Phiên đặt hàng đã thất bại; vui lòng tính lại bảng giá.');
-        return this.finalize(userId,idempotencyKey,existing.result_ref);
-      }
-      const stored = (await db.query('SELECT * FROM order_service.checkout_quotes WHERE id=$1 AND user_id=$2 FOR UPDATE', [quoteId,userId])).rows[0];
-      if (!stored || stored.status !== 'ACTIVE' || new Date(stored.expires_at) <= new Date())
-        throw new OrderError(409, 'QUOTE_EXPIRED', 'Bảng giá đã hết hạn, vui lòng tính lại.');
-      const old = stored.quote_json;
-      if (old.addressId !== input.addressId || input.paymentMethod !== old.paymentMethod ||
-        old.voucherCode!==(input.voucherCode ? String(input.voucherCode).trim().toUpperCase() : null)||
-        (old.storeVoucherCode||null)!==(input.storeVoucherCode ? String(input.storeVoucherCode).trim().toUpperCase() : null)||
-        (old.platformVoucherCode||null)!==(input.platformVoucherCode ? String(input.platformVoucherCode).trim().toUpperCase() : null))
-        throw new OrderError(409, 'QUOTE_CHANGED', 'Thông tin thanh toán đã thay đổi, vui lòng tính lại.');
-      const fresh = await this.calculate(userId,input,bearer,old.itemIds);
-      if (fresh.errors.length) throw new OrderError(409, 'CHECKOUT_INVALID', 'Một số sản phẩm hoặc địa chỉ không hợp lệ.', fresh.errors);
-      const cartLock = (await db.query('SELECT version FROM order_service.carts WHERE user_id=$1 FOR UPDATE', [userId])).rows[0];
-      if (fresh.cartVersion !== Number(stored.cart_version) || fresh.payableTotalMinor !== old.payableTotalMinor ||
-        Number(cartLock?.version) !== fresh.cartVersion ||
-        JSON.stringify(fresh.stores.map(s => s.lines.map(l => [l.variantId,l.unitPriceMinor,l.listPriceMinor,l.discountMinor,l.quantity,l.flashCampaignId,l.voucherDiscountMinor,l.shopVoucherDiscountMinor,l.platformVoucherDiscountMinor]))) !==
-        JSON.stringify(old.stores.map(s => s.lines.map(l => [l.variantId,l.unitPriceMinor,l.listPriceMinor,l.discountMinor,l.quantity,l.flashCampaignId,l.voucherDiscountMinor,l.shopVoucherDiscountMinor,l.platformVoucherDiscountMinor]))))
-        throw new OrderError(409, 'QUOTE_CHANGED', 'Giá, tồn hoặc giỏ hàng đã thay đổi, vui lòng tính lại.');
-      if (input.expectedTotalMinor !== undefined && input.expectedTotalMinor !== fresh.payableTotalMinor)
-        throw new OrderError(409, 'TOTAL_MISMATCH', 'Tổng tiền đã thay đổi, vui lòng tính lại.');
-      for (const store of fresh.stores) for (const line of store.lines) {
-        const reservation = await this.inventory('/reservations', 'POST', { variantId: line.variantId,
-          orderRef: quoteId, quantity: line.quantity, idempotencyKey: quoteId + ':' + line.id, ttlSeconds: 1800 });
-        reservations.push({ ...reservation.reservation, lineId: line.id });
-      }
-      for (const store of fresh.stores) for (const line of store.lines) {
-        const rechecked = await this.inventory('/variants/' + line.variantId + '/quote?quantity=1');
-        if (!rechecked.sellable || rechecked.priceMinor !== line.catalogPriceMinor)
-          throw new OrderError(409, 'QUOTE_CHANGED', 'Giá hoặc trạng thái sản phẩm đã thay đổi, vui lòng tính lại.');
-      }
-      const usesPromotion=Boolean(fresh.vouchers?.length||fresh.stores.some(store=>store.lines.some(line=>line.flashCampaignId)));
-      if(usesPromotion){
-        const reserved=await this.promotion('/reserve','POST',{ userId,orderRef:quoteId,
-          firstOrder:fresh.firstOrder,code:fresh.voucherCode,
-          storeCode:fresh.storeVoucherCode,platformCode:fresh.platformVoucherCode,ttlSeconds:1800,
-          lines:fresh.stores.flatMap(store=>store.lines.map(line=>({
-            id:line.id,variantId:line.variantId,storeId:line.storeId,
-            productId:line.productId,categoryId:line.categoryId,quantity:line.quantity,
-            priceMinor:line.catalogPriceMinor,priceOriginalMinor:line.priceOriginalMinor
-          }))) });
-        promotionsReserved=true;
-        const expected=fresh.stores.flatMap(store=>store.lines).map(line=>[
-          line.id,line.unitPriceMinor,line.flashCampaignId,line.voucherDiscountMinor,
-          line.shopVoucherDiscountMinor,line.platformVoucherDiscountMinor]);
-        const actual=reserved.lines.map(line=>[
-          line.id,line.unitPriceMinor,line.flashCampaignId,line.voucherDiscountMinor,
-          line.shopVoucherDiscountMinor,line.platformVoucherDiscountMinor]);
-        if(JSON.stringify(expected)!==JSON.stringify(actual))
-          throw new OrderError(409,'PROMOTION_CHANGED','Khuyến mãi đã thay đổi, vui lòng tính lại.');
-      }
-      const group = (await db.query(`INSERT INTO order_service.order_groups(buyer_id,grand_total_minor,current_total_minor,status,payment_method)
-        VALUES ($1,$2,$2,'PENDING_INVENTORY',$3) RETURNING id`, [userId,fresh.payableTotalMinor,input.paymentMethod])).rows[0];
-      const orders = [];
-      for (const store of fresh.stores) {
-        const inserted = (await db.query(`INSERT INTO order_service.orders(user_id,store_id,group_id,quote_id,payment_method,
-          subtotal_minor,discount_minor,shipping_estimate_minor,payable_total_minor,shipping_address_json,store_snapshot_json)
-          VALUES ($1,$2,$3,$4,$11,$5,$6,$7,$8,$9,$10) RETURNING id,status,created_at`,
-          [userId,store.storeId,group.id,quoteId,store.subtotalMinor,store.discountMinor,store.shippingEstimateMinor,store.payableTotalMinor,
-            fresh.address,{ id:store.storeId,name:store.storeName },input.paymentMethod])).rows[0];
-        for (const line of store.lines) {
-          const orderItem=(await db.query(`INSERT INTO order_service.order_items(order_id,variant_id,product_id,sku,product_name,quantity,
-            unit_price_minor,line_total_minor,reservation_id,product_snapshot_json,discount_minor)
-            VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id`,
-            [inserted.id,line.variantId,line.productId,line.sku,line.productName,line.quantity,line.unitPriceMinor,
-              line.lineTotalMinor,reservations.find(item => item.lineId === line.id).id,
-              { productId:line.productId,name:line.productName,categoryId:line.categoryId||null,sku:line.sku,attributes:line.attributes,
-                imageKey:line.imageKey,imageUrl:line.imageUrl,currency:'VND',originalPriceMinor:line.priceOriginalMinor,
-                catalogPriceMinor:line.catalogPriceMinor,flashCampaignId:line.flashCampaignId,
-                voucherCode:fresh.voucherCode,storeVoucherCode:fresh.storeVoucherCode,
-                platformVoucherCode:fresh.platformVoucherCode,
-                voucherDiscountMinor:line.voucherDiscountMinor,
-                shopVoucherDiscountMinor:line.shopVoucherDiscountMinor,
-                platformVoucherDiscountMinor:line.platformVoucherDiscountMinor,
-                saleStartsAt:line.saleStartsAt,saleEndsAt:line.saleEndsAt },line.discountMinor])).rows[0];
-          for(const source of [
-            { type:'CATALOG_SALE',amount:line.catalogDiscountMinor,id:line.variantId,funding:'SELLER' },
-            { type:'FLASH_SALE',amount:line.flashDiscountMinor,id:line.flashCampaignId,funding:'SELLER' },
-            { type:'VOUCHER',amount:line.shopVoucherDiscountMinor,
-              id:fresh.vouchers?.find(voucher=>voucher.kind==='store')?.id,funding:'SELLER' },
-            { type:'VOUCHER',amount:line.platformVoucherDiscountMinor,
-              id:fresh.vouchers?.find(voucher=>voucher.kind==='platform')?.id,funding:'PLATFORM' }
-          ]) if(source.amount>0) await db.query(`INSERT INTO order_service.order_discounts
-            (shop_order_id,item_id,source_type,source_id,funding_source,discount_minor)
-            VALUES ($1,$2,$3,$4,$5,$6)`,
-            [inserted.id,orderItem.id,source.type,source.id,source.funding,source.amount]);
+      placed = await this.transaction(async db => {
+        await db.query('SELECT pg_advisory_xact_lock(hashtext($1),hashtext($2))', [userId,idempotencyKey]);
+        const existing = (await db.query('SELECT * FROM order_service.checkout_idempotency WHERE user_id=$1 AND idempotency_key=$2',
+          [userId,idempotencyKey])).rows[0];
+        if (existing) {
+          if (existing.request_hash !== hash) throw new OrderError(409, 'IDEMPOTENCY_CONFLICT', 'Khóa này đã dùng với yêu cầu khác.');
+          if (existing.result_ref.orders.some(order => order.status === 'CANCELLED'))
+            throw new OrderError(409, 'CHECKOUT_FAILED', 'Phiên đặt hàng đã thất bại; vui lòng tính lại bảng giá.');
+          return existing.result_ref;
         }
-        await db.query(`INSERT INTO order_service.order_status_history
-          (shop_order_id,from_status,to_status,actor_id,actor_type,reason,correlation_id)
-          VALUES ($1,NULL,'PENDING_INVENTORY',$2,'buyer','checkout',$3)`, [inserted.id,userId,quoteId]);
-        orders.push({ id: inserted.id, storeId: store.storeId, payableTotalMinor: store.payableTotalMinor, status: inserted.status });
-      }
-      await db.query('DELETE FROM order_service.cart_items WHERE cart_id=(SELECT id FROM order_service.carts WHERE user_id=$1) AND id=ANY($2::uuid[])',
-        [userId,fresh.itemIds]);
-      await db.query('UPDATE order_service.carts SET version=version+1,updated_at=now() WHERE user_id=$1', [userId]);
-      await db.query("UPDATE order_service.checkout_quotes SET status='PLACED' WHERE id=$1", [quoteId]);
-      const result = { groupId:group.id,paymentMethod:input.paymentMethod,
-        quoteId,promotionReserved:usesPromotion,orders };
-      await db.query('INSERT INTO order_service.checkout_idempotency(user_id,idempotency_key,request_hash,result_ref) VALUES ($1,$2,$3,$4)',
-        [userId,idempotencyKey,hash,result]);
-      await db.query('COMMIT');
-      persisted = true;
-      return this.finalize(userId,idempotencyKey,result);
+        const stored = (await db.query('SELECT * FROM order_service.checkout_quotes WHERE id=$1 AND user_id=$2 FOR UPDATE', [quoteId,userId])).rows[0];
+        if (!stored || stored.status !== 'ACTIVE' || new Date(stored.expires_at) <= new Date())
+          throw new OrderError(409, 'QUOTE_EXPIRED', 'Bảng giá đã hết hạn, vui lòng tính lại.');
+        const old = stored.quote_json;
+        if (old.addressId !== input.addressId || input.paymentMethod !== old.paymentMethod ||
+          old.voucherCode!==(input.voucherCode ? String(input.voucherCode).trim().toUpperCase() : null)||
+          (old.storeVoucherCode||null)!==(input.storeVoucherCode ? String(input.storeVoucherCode).trim().toUpperCase() : null)||
+          (old.platformVoucherCode||null)!==(input.platformVoucherCode ? String(input.platformVoucherCode).trim().toUpperCase() : null))
+          throw new OrderError(409, 'QUOTE_CHANGED', 'Thông tin thanh toán đã thay đổi, vui lòng tính lại.');
+        const fresh = await this.calculate(userId,input,bearer,old.itemIds,db);
+        if (fresh.errors.length) throw new OrderError(409, 'CHECKOUT_INVALID', 'Một số sản phẩm hoặc địa chỉ không hợp lệ.', fresh.errors);
+        if (fresh.cartVersion !== Number(stored.cart_version) || fresh.payableTotalMinor !== old.payableTotalMinor ||
+          JSON.stringify(fresh.stores.map(s => s.lines.map(l => [l.variantId,l.unitPriceMinor,l.listPriceMinor,l.discountMinor,l.quantity,l.flashCampaignId,l.voucherDiscountMinor,l.shopVoucherDiscountMinor,l.platformVoucherDiscountMinor]))) !==
+          JSON.stringify(old.stores.map(s => s.lines.map(l => [l.variantId,l.unitPriceMinor,l.listPriceMinor,l.discountMinor,l.quantity,l.flashCampaignId,l.voucherDiscountMinor,l.shopVoucherDiscountMinor,l.platformVoucherDiscountMinor]))))
+          throw new OrderError(409, 'QUOTE_CHANGED', 'Giá, tồn hoặc giỏ hàng đã thay đổi, vui lòng tính lại.');
+        if (input.expectedTotalMinor !== undefined && input.expectedTotalMinor !== fresh.payableTotalMinor)
+          throw new OrderError(409, 'TOTAL_MISMATCH', 'Tổng tiền đã thay đổi, vui lòng tính lại.');
+        const lines = fresh.stores.flatMap(store => store.lines);
+        const held = await this.inventory('/reservations/reserve-batch', 'POST', { items: lines.map(line => ({
+          variantId: line.variantId, orderRef: quoteId, quantity: line.quantity, idempotencyKey: randomUUID(), ttlSeconds: 1800,
+        })) });
+        if (!Array.isArray(held.reservations))
+          throw new OrderError(503, 'INVALID_INVENTORY_RESPONSE', 'Không thể xác thực lượt giữ hàng.');
+        reservations.push(...held.reservations);
+        const reservationsByVariant = new Map(reservations.map(item => [item.variantId, item]));
+        if (reservations.length !== lines.length || lines.some(line => {
+          const reservation = reservationsByVariant.get(line.variantId);
+          return reservation?.status !== 'ACTIVE' || reservation.orderRef !== quoteId || reservation.quantity !== line.quantity;
+        })) throw new OrderError(409, 'QUOTE_EXPIRED', 'Lượt giữ hàng đã hết hạn, vui lòng tính lại.');
+        const rechecked = await this.quoteLines(lines.map(line => ({ variantId: line.variantId, quantity: 1 })));
+        if (rechecked.some((item, index) => !item.sellable || item.priceMinor !== lines[index].catalogPriceMinor))
+          throw new OrderError(409, 'QUOTE_CHANGED', 'Giá hoặc trạng thái sản phẩm đã thay đổi, vui lòng tính lại.');
+        const usesPromotion=Boolean(fresh.vouchers?.length||fresh.stores.some(store=>store.lines.some(line=>line.flashCampaignId)));
+        if(usesPromotion){
+          const reserved=await this.promotion('/reserve','POST',{ userId,orderRef:quoteId,
+            firstOrder:fresh.firstOrder,code:fresh.voucherCode,
+            storeCode:fresh.storeVoucherCode,platformCode:fresh.platformVoucherCode,ttlSeconds:1800,
+            lines:fresh.stores.flatMap(store=>store.lines.map(line=>({
+              id:line.id,variantId:line.variantId,storeId:line.storeId,
+              productId:line.productId,categoryId:line.categoryId,quantity:line.quantity,
+              priceMinor:line.catalogPriceMinor,priceOriginalMinor:line.priceOriginalMinor
+            }))) });
+          if (reserved.status !== 'ACTIVE')
+            throw new OrderError(409, 'QUOTE_EXPIRED', 'Lượt giữ khuyến mãi đã hết hạn, vui lòng tính lại.');
+          promotionsReserved=true;
+          const expected=fresh.stores.flatMap(store=>store.lines).map(line=>[
+            line.id,line.unitPriceMinor,line.flashCampaignId,line.voucherDiscountMinor,
+            line.shopVoucherDiscountMinor,line.platformVoucherDiscountMinor]);
+          const actual=reserved.lines.map(line=>[
+            line.id,line.unitPriceMinor,line.flashCampaignId,line.voucherDiscountMinor,
+            line.shopVoucherDiscountMinor,line.platformVoucherDiscountMinor]);
+          if(JSON.stringify(expected)!==JSON.stringify(actual))
+            throw new OrderError(409,'PROMOTION_CHANGED','Khuyến mãi đã thay đổi, vui lòng tính lại.');
+        }
+        const group = (await db.query(`INSERT INTO order_service.order_groups(buyer_id,grand_total_minor,current_total_minor,status,payment_method)
+          VALUES ($1,$2,$2,'PENDING_INVENTORY',$3) RETURNING id`, [userId,fresh.payableTotalMinor,input.paymentMethod])).rows[0];
+        const orders = [];
+        for (const store of fresh.stores) {
+          const inserted = (await db.query(`INSERT INTO order_service.orders(user_id,store_id,group_id,quote_id,payment_method,
+            subtotal_minor,discount_minor,shipping_estimate_minor,payable_total_minor,shipping_address_json,store_snapshot_json)
+            VALUES ($1,$2,$3,$4,$11,$5,$6,$7,$8,$9,$10) RETURNING id,status,created_at`,
+            [userId,store.storeId,group.id,quoteId,store.subtotalMinor,store.discountMinor,store.shippingEstimateMinor,store.payableTotalMinor,
+              fresh.address,{ id:store.storeId,name:store.storeName },input.paymentMethod])).rows[0];
+          for (const line of store.lines) {
+            const orderItem=(await db.query(`INSERT INTO order_service.order_items(order_id,variant_id,product_id,sku,product_name,quantity,
+              unit_price_minor,line_total_minor,reservation_id,product_snapshot_json,discount_minor)
+              VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id`,
+              [inserted.id,line.variantId,line.productId,line.sku,line.productName,line.quantity,line.unitPriceMinor,
+                line.lineTotalMinor,reservationsByVariant.get(line.variantId).id,
+                { productId:line.productId,name:line.productName,categoryId:line.categoryId||null,sku:line.sku,attributes:line.attributes,
+                  imageKey:line.imageKey,imageUrl:line.imageUrl,currency:'VND',originalPriceMinor:line.priceOriginalMinor,
+                  catalogPriceMinor:line.catalogPriceMinor,flashCampaignId:line.flashCampaignId,
+                  voucherCode:fresh.voucherCode,storeVoucherCode:fresh.storeVoucherCode,
+                  platformVoucherCode:fresh.platformVoucherCode,
+                  voucherDiscountMinor:line.voucherDiscountMinor,
+                  shopVoucherDiscountMinor:line.shopVoucherDiscountMinor,
+                  platformVoucherDiscountMinor:line.platformVoucherDiscountMinor,
+                  saleStartsAt:line.saleStartsAt,saleEndsAt:line.saleEndsAt },line.discountMinor])).rows[0];
+            for(const source of [
+              { type:'CATALOG_SALE',amount:line.catalogDiscountMinor,id:line.variantId,funding:'SELLER' },
+              { type:'FLASH_SALE',amount:line.flashDiscountMinor,id:line.flashCampaignId,funding:'SELLER' },
+              { type:'VOUCHER',amount:line.shopVoucherDiscountMinor,
+                id:fresh.vouchers?.find(voucher=>voucher.kind==='store')?.id,funding:'SELLER' },
+              { type:'VOUCHER',amount:line.platformVoucherDiscountMinor,
+                id:fresh.vouchers?.find(voucher=>voucher.kind==='platform')?.id,funding:'PLATFORM' }
+            ]) if(source.amount>0) await db.query(`INSERT INTO order_service.order_discounts
+              (shop_order_id,item_id,source_type,source_id,funding_source,discount_minor)
+              VALUES ($1,$2,$3,$4,$5,$6)`,
+              [inserted.id,orderItem.id,source.type,source.id,source.funding,source.amount]);
+          }
+          await db.query(`INSERT INTO order_service.order_status_history
+            (shop_order_id,from_status,to_status,actor_id,actor_type,reason,correlation_id)
+            VALUES ($1,NULL,'PENDING_INVENTORY',$2,'buyer','checkout',$3)`, [inserted.id,userId,quoteId]);
+          orders.push({ id: inserted.id, storeId: store.storeId, payableTotalMinor: store.payableTotalMinor, status: inserted.status });
+        }
+        await db.query('DELETE FROM order_service.cart_items WHERE cart_id=(SELECT id FROM order_service.carts WHERE user_id=$1) AND id=ANY($2::uuid[])',
+          [userId,fresh.itemIds]);
+        await db.query('UPDATE order_service.carts SET version=version+1,updated_at=now() WHERE user_id=$1', [userId]);
+        await db.query("UPDATE order_service.checkout_quotes SET status='PLACED' WHERE id=$1", [quoteId]);
+        const result = { groupId:group.id,paymentMethod:input.paymentMethod,
+          quoteId,promotionReserved:usesPromotion,orders };
+        await db.query('INSERT INTO order_service.checkout_idempotency(user_id,idempotency_key,request_hash,result_ref) VALUES ($1,$2,$3,$4)',
+          [userId,idempotencyKey,hash,result]);
+        // If COMMIT loses its response, the order may already own these holds.
+        commitStarted = true;
+        return result;
+      });
     } catch (error) {
-      if (!persisted) {
-        await db.query('ROLLBACK').catch(() => {});
+      if (!commitStarted) {
         if(promotionsReserved) await this.promotion('/release','POST',{ orderRef:quoteId }).catch(() => {});
         for (const reservation of reservations) await this.inventory('/reservations/' + reservation.id + '/release', 'POST').catch(() => {});
       }
       throw error;
-    } finally { db.release(); }
+    }
+    return this.finalize(userId,idempotencyKey,placed);
   }
   async reconcilePending() {
     const { rows } = await this.pool.query(`SELECT i.user_id,i.idempotency_key,i.result_ref

@@ -283,7 +283,14 @@ export function createHandler(storeService = service, catalogService = catalog, 
           const result = await inventoryService.quote(quote[1], query.quantity || 1);
           return send(res, 200, { ...result, imageUrl: await catalogService.imageUrl(result.imageKey) || result.seedImageUrl });
         }
+        if (req.method === 'POST' && path === '/inventory/variants/quote-batch') {
+          const { quotes } = await inventoryService.quoteBatch((await body(req)).items);
+          return send(res, 200, { quotes: await Promise.all(quotes.map(async result => result.error ? result :
+            { ...result, imageUrl: await catalogService.imageUrl(result.imageKey) || result.seedImageUrl })) });
+        }
         if (req.method === 'POST' && path === '/inventory/reservations') return send(res, 201, await inventoryService.reserve(await body(req)));
+        if (req.method === 'POST' && path === '/inventory/reservations/reserve-batch')
+          return send(res, 201, await inventoryService.reserveBatch((await body(req)).items));
         if (req.method === 'POST' && path === '/inventory/reservations/commit-batch')
           return send(res, 200, await inventoryService.commitBatch((await body(req)).reservationIds));
         if (req.method === 'POST' && path === '/inventory/restock-batch') {

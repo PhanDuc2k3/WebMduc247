@@ -79,7 +79,7 @@ export class OrderLifecycle {
       paymentMethod:rows[0].payment_method,paymentStatus:rows[0].payment_status,
       grandTotalMinor:Number(rows[0].grand_total_minor),currentTotalMinor:Number(rows[0].current_total_minor),
       cancelledTotalMinor:Number(rows[0].cancelled_total_minor),createdAt:rows[0].created_at,
-      orders:await Promise.all(shops.map(row => this.detail(row))) } };
+      orders:await this.details(shops) } };
   }
   async chatOrder(groupId,buyerId){
     if(!uuid.test(String(groupId))||!uuid.test(String(buyerId)))throw missing();
@@ -107,14 +107,22 @@ export class OrderLifecycle {
       orders:shops.map(row=>({shopOrderId:row.id,storeId:row.store_id}))};
   }
   async detail(row) {
+    const [detail] = await this.details([row]);
+    return detail;
+  }
+  async details(orders) {
+    if (!orders.length) return [];
+    const ids = orders.map(row => row.id);
     const [items,history] = await Promise.all([
-      this.pool.query('SELECT * FROM order_service.order_items WHERE order_id=$1 ORDER BY id',[row.id]),
-      this.pool.query('SELECT * FROM order_service.order_status_history WHERE shop_order_id=$1 ORDER BY id',[row.id]),
+      this.pool.query('SELECT * FROM order_service.order_items WHERE order_id=ANY($1::uuid[]) ORDER BY order_id,id',[ids]),
+      this.pool.query('SELECT * FROM order_service.order_status_history WHERE shop_order_id=ANY($1::uuid[]) ORDER BY shop_order_id,id',[ids]),
     ]);
-    return { ...orderDto(row),items:items.rows.map(itemDto),
-      history:history.rows.map(item => ({ fromStatus:item.from_status,toStatus:item.to_status,
+    const itemsByOrder = Map.groupBy(items.rows, row => row.order_id);
+    const historyByOrder = Map.groupBy(history.rows, row => row.shop_order_id);
+    return orders.map(row => ({ ...orderDto(row),items:(itemsByOrder.get(row.id) || []).map(itemDto),
+      history:(historyByOrder.get(row.id) || []).map(item => ({ fromStatus:item.from_status,toStatus:item.to_status,
         actorId:item.actor_id,actorType:item.actor_type,reason:item.reason,
-        correlationId:item.correlation_id,occurredAt:item.occurred_at })) };
+        correlationId:item.correlation_id,occurredAt:item.occurred_at })) }));
   }
   async sellerList(userId,storeId,query) {
     await this.membership(storeId,userId);

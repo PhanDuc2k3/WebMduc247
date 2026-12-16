@@ -323,20 +323,36 @@ export class CatalogService {
     return { product: await this.sellerProduct(productId, store.store_id, userId) };
   }
   async detail(row) {
+    const [product] = await this.details([row]);
+    return product;
+  }
+  async details(products) {
+    if (!products.length) return [];
+    const ids = products.map(row => row.id);
     const [variants, images, attributes, store, rating] = await Promise.all([
       this.pool.query(`SELECT v.*,i.on_hand,i.reserved,(i.on_hand-i.reserved) AS available
         FROM catalog.product_variants v LEFT JOIN catalog.inventory i ON i.variant_id=v.id
-        WHERE v.product_id=$1 ORDER BY v.created_at,v.id`, [row.id]),
-      this.pool.query('SELECT * FROM catalog.product_images WHERE product_id=$1 ORDER BY position,id', [row.id]),
-      this.pool.query('SELECT attribute_name,option_values FROM catalog.product_attributes WHERE product_id=$1', [row.id]),
-      this.pool.query('SELECT id,slug,name,logo_url FROM catalog.stores WHERE id=$1', [row.store_id]),
-      this.pool.query('SELECT average_rating,review_count FROM catalog.product_rating_summary WHERE product_id=$1',[row.id]),
+        WHERE v.product_id=ANY($1::uuid[]) ORDER BY v.product_id,v.created_at,v.id`, [ids]),
+      this.pool.query('SELECT * FROM catalog.product_images WHERE product_id=ANY($1::uuid[]) ORDER BY product_id,position,id', [ids]),
+      this.pool.query('SELECT product_id,attribute_name,option_values FROM catalog.product_attributes WHERE product_id=ANY($1::uuid[])', [ids]),
+      this.pool.query('SELECT id,slug,name,logo_url FROM catalog.stores WHERE id=ANY($1::uuid[])', [products.map(row => row.store_id)]),
+      this.pool.query('SELECT product_id,average_rating,review_count FROM catalog.product_rating_summary WHERE product_id=ANY($1::uuid[])',[ids]),
     ]);
-    const active = variants.rows.filter(item => item.status === 'active');
+    const variantsByProduct = Map.groupBy(variants.rows, row => row.product_id);
+    const imagesByProduct = Map.groupBy(images.rows, row => row.product_id);
+    const attributesByProduct = Map.groupBy(attributes.rows, row => row.product_id);
+    const storesById = new Map(store.rows.map(row => [row.id, row]));
+    const ratingsByProduct = new Map(rating.rows.map(row => [row.product_id, row]));
+    return Promise.all(products.map(row => this.productDto(row, variantsByProduct.get(row.id) || [],
+      imagesByProduct.get(row.id) || [], attributesByProduct.get(row.id) || [],
+      storesById.get(row.store_id), ratingsByProduct.get(row.id))));
+  }
+  async productDto(row, variants, images, attributes, store, rating) {
+    const active = variants.filter(item => item.status === 'active');
     const cheapest = [...active].sort((a, b) => effective(a) - effective(b) || a.id.localeCompare(b.id))[0];
-    const imagesDto = await Promise.all(images.rows.map(async item => ({ id: item.id, variantId: item.variant_id, position: item.position,
+    const imagesDto = await Promise.all(images.map(async item => ({ id: item.id, variantId: item.variant_id, position: item.position,
       isPrimary: item.is_primary, url: await this.imageUrl(item.object_key) })));
-    const options = Object.fromEntries(attributes.rows.map(item => [item.attribute_name, item.option_values]));
+    const options = Object.fromEntries(attributes.map(item => [item.attribute_name, item.option_values]));
     return {
       id: row.id, storeId: row.store_id, slug: row.slug, name: row.name, title: row.name, description: row.description,
       brand: row.brand, categoryId: row.category_id, status: row.status === 'published' ? 'active' : row.status,
@@ -347,29 +363,33 @@ export class CatalogService {
       priceOriginalMinor: cheapest ? Number(cheapest.price_minor) : Number(row.price_minor),
       inStock: active.some(item => (item.available ?? item.stock) > 0),
       stock: active.reduce((sum, item) => sum + (item.available ?? item.stock), 0),
-      variants: variants.rows.map(variantDto), attributes: options, options,
+      variants: variants.map(variantDto), attributes: options, options,
       images: imagesDto, imageUrl: imagesDto.find(item => item.isPrimary)?.url || imagesDto[0]?.url ||
         (row.seed_key && /^https:\/\//.test(row.image_url || '') ? row.image_url : null),
-      rating: rating.rows[0]?.review_count ? Number(rating.rows[0].average_rating) : null,
-      reviewCount: rating.rows[0]?.review_count || 0, soldCount: null, reviewSource: 'reviews',
-      reviewSummary: { rating: rating.rows[0]?.review_count ? Number(rating.rows[0].average_rating) : null,
-        count: rating.rows[0]?.review_count || 0, source: 'reviews' },
-      store: store.rows[0] ? { id: store.rows[0].id, slug: store.rows[0].slug, name: store.rows[0].name, logoUrl: store.rows[0].logo_url } : null,
+      rating: rating?.review_count ? Number(rating.average_rating) : null,
+      reviewCount: rating?.review_count || 0, soldCount: null, reviewSource: 'reviews',
+      reviewSummary: { rating: rating?.review_count ? Number(rating.average_rating) : null,
+        count: rating?.review_count || 0, source: 'reviews' },
+      store: store ? { id: store.id, slug: store.slug, name: store.name, logoUrl: store.logo_url } : null,
       createdAt: row.created_at,
     };
   }
   async publicProduct(id) {
-    if (!uuid.test(id)) throw new StoreError(404, 'PRODUCT_NOT_FOUND', 'Không tìm thấy sản phẩm.');
+    const [product] = uuid.test(id) ? await this.publicProducts([id]) : [];
+    if (!product) throw new StoreError(404, 'PRODUCT_NOT_FOUND', 'Không tìm thấy sản phẩm.');
+    return { product };
+  }
+  async publicProducts(ids) {
     const { rows } = await this.pool.query(`WITH RECURSIVE active_categories AS (
       SELECT id FROM catalog.categories WHERE parent_id IS NULL AND is_active=true
       UNION ALL SELECT c.id FROM catalog.categories c JOIN active_categories a ON c.parent_id=a.id WHERE c.is_active=true
     )
       SELECT p.* FROM catalog.products p JOIN catalog.stores s ON s.id=p.store_id
       JOIN catalog.store_settings t ON t.store_id=s.id
-      WHERE p.id=$1 AND p.status IN ('active','published') AND NOT p.platform_suspended AND s.status='active' AND NOT s.platform_suspended AND t.accepting_orders=true
-        AND (p.category_id IS NULL OR p.category_id IN (SELECT id FROM active_categories))`, [id]);
-    if (!rows[0]) throw new StoreError(404, 'PRODUCT_NOT_FOUND', 'Không tìm thấy sản phẩm.');
-    return { product: await this.detail(rows[0]) };
+      WHERE p.id=ANY($1::uuid[]) AND p.status IN ('active','published') AND NOT p.platform_suspended AND s.status='active' AND NOT s.platform_suspended AND t.accepting_orders=true
+        AND (p.category_id IS NULL OR p.category_id IN (SELECT id FROM active_categories))
+      ORDER BY array_position($1::uuid[],p.id)`, [ids]);
+    return this.details(rows);
   }
 
   async listProducts(query = {}) {
@@ -394,29 +414,18 @@ export class CatalogService {
     const storefront=previewConfig?{layout:resolveStorefront(previewConfig,flat),configured:true}:await new StorefrontService(this).publicConfig(flat);
     const layout=storefront.layout,limit=key=>layout.sections.find(section=>section.key===key)?.limit;
     const [featuredProducts, recentProducts, featuredStores, banners] = await Promise.all([
-      this.listProducts({ page: 1, limit: Math.max(8,limit('featuredProducts')||0), sort: 'relevance' }),
+      layout.featuredProductIds.length ? this.publicProducts(layout.featuredProductIds) :
+        this.listProducts({ page: 1, limit: Math.max(8,limit('featuredProducts')||0), sort: 'relevance' }).then(result => result.products),
       this.listProducts({ page: 1, limit: Math.max(12,limit('suggestions')||0), sort: 'newest' }),
-      this.stores.list({ page: 1, limit: Math.max(8,limit('featuredStores')||0), featured: true }),
+      layout.featuredStoreIds.length ? this.stores.publicStores(layout.featuredStoreIds) :
+        this.stores.list({ page: 1, limit: Math.max(8,limit('featuredStores')||0), featured: true }).then(result => result.stores),
       this.pool.query(`SELECT * FROM catalog.catalog_banners WHERE
         (active_from IS NULL OR active_from<=now()) AND (active_to IS NULL OR active_to>now())
         ORDER BY sort_order,id LIMIT 6`),
     ]);
-    if(layout.featuredProductIds.length){
-      featuredProducts.products=(await Promise.all(layout.featuredProductIds.map(async id=>{
-        try{return (await this.publicProduct(id)).product;}catch(error){if(error.status===404)return null;throw error;}
-      }))).filter(Boolean);
-    }
-    if(layout.featuredStoreIds.length){
-      const selected=await this.pool.query('SELECT id,slug FROM catalog.stores WHERE id=ANY($1::uuid[])',[layout.featuredStoreIds]);
-      const byId=new Map(selected.rows.map(row=>[row.id,row.slug]));
-      featuredStores.stores=(await Promise.all(layout.featuredStoreIds.map(async id=>{
-        if(!byId.has(id))return null;
-        try{return await this.stores.publicBySlug(byId.get(id));}catch(error){if(error.status===404)return null;throw error;}
-      }))).filter(Boolean);
-    }
-    return { categories: categories.categories, featuredProducts: featuredProducts.products,
+    return { categories: categories.categories, featuredProducts,
       newestProducts: recentProducts.products, bestSellers: [], bestSellerSource: 'orders_unavailable',
-      featuredStores: featuredStores.stores, banners: await Promise.all(banners.rows.map(async row => ({
+      featuredStores, banners: await Promise.all(banners.rows.map(async row => ({
         id: row.id, title: row.title, imageUrl: await this.imageUrl(row.image_key), targetUrl: row.target_url,
       }))),layout,storefrontConfigured:storefront.configured };
   }

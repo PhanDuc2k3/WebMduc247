@@ -10,6 +10,25 @@ const reservationDto = row => ({ id: row.id, variantId: row.variant_id, orderRef
   status: row.status, expiresAt: row.expires_at, createdAt: row.created_at });
 const balanceDto = row => ({ variantId: row.variant_id, onHand: row.on_hand, reserved: row.reserved,
   available: row.on_hand - row.reserved, version: Number(row.version), updatedAt: row.updated_at });
+const sellable = row => row.variant_status === 'active' && ['active','published'].includes(row.product_status) &&
+  row.store_status === 'active' && row.accepting_orders && row.category_visible;
+function reservationInput(input) {
+  const variantId = String(input?.variantId).toLowerCase();
+  if (!uuid.test(variantId)) throw invalid('INVALID_VARIANT');
+  const amount = quantity(input.quantity);
+  const { orderRef, idempotencyKey: key } = input;
+  const ttlSeconds = input.ttlSeconds == null ? 900 : Number(input.ttlSeconds);
+  if (typeof orderRef !== 'string' || !orderRef.trim() || orderRef.length > 120 ||
+    typeof key !== 'string' || !key.trim() || key.length > 120 ||
+    !Number.isInteger(ttlSeconds) || ttlSeconds < 30 || ttlSeconds > 1800) throw invalid();
+  return { variantId, amount, orderRef, key, ttlSeconds };
+}
+function repeatReservation(row, { variantId, orderRef, amount }) {
+  if (row.variant_id !== variantId || row.order_ref !== orderRef || row.quantity !== amount) {
+    throw new StoreError(409, 'IDEMPOTENCY_CONFLICT', 'Khóa idempotency đã dùng cho yêu cầu khác.');
+  }
+  return { reservation: reservationDto(row), idempotent: true };
+}
 
 export class InventoryService {
   constructor(pool, stores) { this.pool = pool; this.stores = stores; }
@@ -74,45 +93,54 @@ export class InventoryService {
     });
   }
   async quote(variantId, requested = 1) {
-    const availability = await this.availability(variantId, requested);
-    const { rows } = await this.pool.query(`SELECT v.id AS variant_id,v.sku,v.attributes_json,v.price_minor,v.sale_price_minor,
-      v.sale_starts_at,v.sale_ends_at,p.id AS product_id,p.name AS product_name,p.brand,p.category_id,
-      p.image_url,p.seed_key,
-      s.id AS store_id,s.name AS store_name,s.slug AS store_slug,
-      (SELECT object_key FROM catalog.product_images WHERE product_id=p.id
-        AND (variant_id IS NULL OR variant_id=v.id) ORDER BY (variant_id=v.id) DESC,position,id LIMIT 1) AS image_key
+    const { quotes: [result] } = await this.quoteBatch([{ variantId, quantity: Number(requested) }]);
+    if (result.error) throw new StoreError(404, result.error.code, result.error.message);
+    return result;
+  }
+  async quoteBatch(items) {
+    if (!Array.isArray(items) || !items.length || items.length > 100) throw invalid();
+    const requests = items.map(item => ({ variantId: String(item?.variantId).toLowerCase(), quantity: quantity(item?.quantity) }));
+    const { rows } = await this.pool.query(`WITH RECURSIVE active_categories AS (
+      SELECT id FROM catalog.categories WHERE parent_id IS NULL AND is_active=true
+      UNION ALL SELECT c.id FROM catalog.categories c JOIN active_categories a ON c.parent_id=a.id WHERE c.is_active=true)
+      SELECT v.id AS variant_id,v.sku,v.attributes_json,v.price_minor,v.sale_price_minor,v.sale_starts_at,v.sale_ends_at,
+        v.status AS variant_status,p.status AS product_status,s.status AS store_status,t.accepting_orders,
+        p.id AS product_id,p.name AS product_name,p.brand,p.category_id,p.image_url,p.seed_key,
+        s.id AS store_id,s.name AS store_name,s.slug AS store_slug,
+        (p.category_id IS NULL OR p.category_id IN (SELECT id FROM active_categories)) AS category_visible,
+        COALESCE(i.on_hand,v.stock) AS on_hand,GREATEST(COALESCE(i.reserved,0)-COALESCE(expired.quantity,0),0) AS reserved,
+        COALESCE(i.version,1) AS version,COALESCE(i.updated_at,v.created_at) AS updated_at,
+        (SELECT object_key FROM catalog.product_images WHERE product_id=p.id AND (variant_id IS NULL OR variant_id=v.id)
+          ORDER BY (variant_id=v.id) DESC,position,id LIMIT 1) AS image_key
       FROM catalog.product_variants v JOIN catalog.products p ON p.id=v.product_id
-      JOIN catalog.stores s ON s.id=v.store_id WHERE v.id=$1`, [variantId]);
-    const row = rows[0];
-    if (!row) throw new StoreError(404, 'VARIANT_NOT_FOUND', 'Không tìm thấy SKU.');
-    const saleActive = row.sale_price_minor != null &&
-      (!row.sale_starts_at || new Date(row.sale_starts_at) <= new Date()) &&
-      (!row.sale_ends_at || new Date(row.sale_ends_at) > new Date());
-    return { ...availability, sku: row.sku, attributes: row.attributes_json,
-      productId: row.product_id, productName: row.product_name, brand: row.brand,categoryId:row.category_id,
-      storeId: row.store_id, storeName: row.store_name, storeSlug: row.store_slug,
-      imageKey: row.image_key, seedImageUrl: row.seed_key && /^https:\/\//.test(row.image_url || '') ? row.image_url : null,
-      currency: 'VND', priceMinor: Number(saleActive ? row.sale_price_minor : row.price_minor),
-      priceOriginalMinor: Number(row.price_minor), saleStartsAt: row.sale_starts_at, saleEndsAt: row.sale_ends_at };
+      JOIN catalog.stores s ON s.id=v.store_id JOIN catalog.store_settings t ON t.store_id=s.id
+      LEFT JOIN catalog.inventory i ON i.variant_id=v.id
+      LEFT JOIN LATERAL (SELECT sum(r.quantity)::int AS quantity FROM catalog.inventory_reservations r
+        WHERE r.variant_id=v.id AND r.status='ACTIVE' AND r.expires_at<=now()) expired ON true
+      WHERE v.id=ANY($1::uuid[])`, [requests.map(item => item.variantId).filter(id => uuid.test(id))]);
+    const byId = new Map(rows.map(row => [row.variant_id, row]));
+    const now = Date.now();
+    return { quotes: requests.map(({ variantId, quantity: requested }) => {
+      const row = byId.get(variantId);
+      if (!row) return { variantId, error: { code: 'VARIANT_NOT_FOUND', message: 'Không tìm thấy SKU.' } };
+      const balance = balanceDto(row);
+      const isSellable = sellable(row);
+      const saleActive = row.sale_price_minor != null && (!row.sale_starts_at || row.sale_starts_at <= now) &&
+        (!row.sale_ends_at || row.sale_ends_at > now);
+      return { ...balance, sellable: isSellable, canFulfill: isSellable && balance.available >= requested, requested,
+        sku: row.sku, attributes: row.attributes_json, productId: row.product_id, productName: row.product_name,
+        brand: row.brand, categoryId: row.category_id, storeId: row.store_id, storeName: row.store_name, storeSlug: row.store_slug,
+        imageKey: row.image_key, seedImageUrl: row.seed_key && /^https:\/\//.test(row.image_url || '') ? row.image_url : null,
+        currency: 'VND', priceMinor: Number(saleActive ? row.sale_price_minor : row.price_minor),
+        priceOriginalMinor: Number(row.price_minor), saleStartsAt: row.sale_starts_at, saleEndsAt: row.sale_ends_at };
+    }) };
   }
   async reserve(input) {
-    const variantId = input?.variantId;
-    if (!uuid.test(String(variantId))) throw invalid('INVALID_VARIANT');
-    const amount = quantity(input.quantity);
-    const orderRef = input.orderRef;
-    const key = input.idempotencyKey;
-    const ttlSeconds = input.ttlSeconds == null ? 900 : Number(input.ttlSeconds);
-    if (typeof orderRef !== 'string' || !orderRef.trim() || orderRef.length > 120 ||
-      typeof key !== 'string' || !key.trim() || key.length > 120 ||
-      !Number.isInteger(ttlSeconds) || ttlSeconds < 30 || ttlSeconds > 1800) throw invalid();
+    const request = reservationInput(input);
+    const { variantId, key } = request;
     const findExisting = async () => {
       const { rows } = await this.pool.query('SELECT * FROM catalog.inventory_reservations WHERE idempotency_key=$1', [key]);
-      const existing = rows[0];
-      if (!existing) return null;
-      if (existing.variant_id !== variantId || existing.order_ref !== orderRef || existing.quantity !== amount) {
-        throw new StoreError(409, 'IDEMPOTENCY_CONFLICT', 'Khóa idempotency đã dùng cho yêu cầu khác.');
-      }
-      return { reservation: reservationDto(existing), idempotent: true };
+      return rows[0] ? repeatReservation(rows[0], request) : null;
     };
     const existing = await findExisting();
     if (existing) {
@@ -126,40 +154,64 @@ export class InventoryService {
       const result = await this.transaction(async db => {
         const locked = await this.lock(db, variantId);
         await this.expireLocked(db, variantId);
-        const repeated = await db.query('SELECT * FROM catalog.inventory_reservations WHERE idempotency_key=$1', [key]);
-        if (repeated.rows[0]) {
-          const row = repeated.rows[0];
-          if (row.variant_id !== variantId || row.order_ref !== orderRef || row.quantity !== amount) {
-            throw new StoreError(409, 'IDEMPOTENCY_CONFLICT', 'Khóa idempotency đã dùng cho yêu cầu khác.');
-          }
-          return { reservation: reservationDto(row), idempotent: true };
-        }
-        if (locked.variant_status !== 'active' || !['active','published'].includes(locked.product_status) ||
-          locked.store_status !== 'active' || !locked.accepting_orders || !locked.category_visible) {
-          return { error: { code: 'SKU_NOT_SELLABLE', message: 'SKU hoặc cửa hàng hiện không nhận đơn.' } };
-        }
-        const fresh = await db.query('SELECT on_hand,reserved FROM catalog.inventory WHERE variant_id=$1', [variantId]);
-        const available = fresh.rows[0].on_hand - fresh.rows[0].reserved;
-        if (available < amount) {
-          return { error: { code: 'INSUFFICIENT_STOCK', message: `Chỉ còn ${available} sản phẩm.`, available } };
-        }
-        const { rows } = await db.query(`INSERT INTO catalog.inventory_reservations(variant_id,order_ref,quantity,expires_at,idempotency_key)
-          VALUES ($1,$2,$3,now()+($4 * interval '1 second'),$5) RETURNING *`, [variantId, orderRef, amount, ttlSeconds, key]);
-        await db.query('UPDATE catalog.inventory SET reserved=reserved+$2,version=version+1,updated_at=now() WHERE variant_id=$1', [variantId, amount]);
-        await this.movement(db, variantId, 0, 'reservation_created', orderRef, null, 'reservation');
-        await this.event(db, 'InventoryReserved.v1', { reservationId: rows[0].id, variantId, orderRef, quantity: amount });
-        return { reservation: reservationDto(rows[0]), idempotent: false };
+        return this.reserveLocked(db, locked, request);
       });
-      if (result.error) {
-        const error = new StoreError(409, result.error.code, result.error.message);
-        if (result.error.available !== undefined) error.details = { available: result.error.available };
-        throw error;
-      }
+      if (result.error) throw result.error;
       return result;
     } catch (error) {
       if (error.code === '23505') {
         const repeated = await findExisting();
         if (repeated) return repeated;
+      }
+      throw error;
+    }
+  }
+  async reserveLocked(db, locked, request) {
+    const { variantId, amount, orderRef, key, ttlSeconds } = request;
+    const existing = (await db.query('SELECT * FROM catalog.inventory_reservations WHERE idempotency_key=$1', [key])).rows[0];
+    if (existing) return repeatReservation(existing, request);
+    if (!sellable(locked)) {
+      return { error: new StoreError(409, 'SKU_NOT_SELLABLE', 'SKU hoặc cửa hàng hiện không nhận đơn.') };
+    }
+    const { rows: [fresh] } = await db.query('SELECT on_hand,reserved FROM catalog.inventory WHERE variant_id=$1', [variantId]);
+    const available = fresh.on_hand - fresh.reserved;
+    if (available < amount) {
+      const error = new StoreError(409, 'INSUFFICIENT_STOCK', `Chỉ còn ${available} sản phẩm.`);
+      error.details = { available };
+      return { error };
+    }
+    const { rows: [row] } = await db.query(`INSERT INTO catalog.inventory_reservations(variant_id,order_ref,quantity,expires_at,idempotency_key)
+      VALUES ($1,$2,$3,now()+($4 * interval '1 second'),$5) RETURNING *`, [variantId, orderRef, amount, ttlSeconds, key]);
+    await db.query('UPDATE catalog.inventory SET reserved=reserved+$2,version=version+1,updated_at=now() WHERE variant_id=$1', [variantId, amount]);
+    await this.movement(db, variantId, 0, 'reservation_created', orderRef, null, 'reservation');
+    await this.event(db, 'InventoryReserved.v1', { reservationId: row.id, variantId, orderRef, quantity: amount });
+    return { reservation: reservationDto(row), idempotent: false };
+  }
+  async reserveBatch(items) {
+    if (!Array.isArray(items) || !items.length || items.length > 100) throw invalid('INVALID_RESERVATIONS');
+    const requests = items.map(reservationInput);
+    if (new Set(requests.map(item => item.variantId)).size !== items.length ||
+      new Set(requests.map(item => item.key)).size !== items.length ||
+      new Set(requests.map(item => item.orderRef)).size !== 1) throw invalid('INVALID_RESERVATIONS');
+    const sorted = [...requests].sort((a, b) => a.variantId.localeCompare(b.variantId));
+    try {
+      return await this.transaction(async db => {
+        const reservations = new Map();
+        for (const request of sorted) {
+          const locked = await this.lock(db, request.variantId);
+          await this.expireLocked(db, request.variantId);
+          const result = await this.reserveLocked(db, locked, request);
+          if (result.error) throw result.error;
+          if (result.reservation.status !== 'ACTIVE') {
+            throw new StoreError(409, 'INVALID_RESERVATION_STATE', 'Lượt giữ hàng không còn hiệu lực.');
+          }
+          reservations.set(request.variantId, result.reservation);
+        }
+        return { reservations: requests.map(item => reservations.get(item.variantId)) };
+      });
+    } catch (error) {
+      if (error.code === '23505' && error.constraint === 'inventory_reservations_idempotency_key_key') {
+        throw new StoreError(409, 'IDEMPOTENCY_CONFLICT', 'Khóa idempotency đã dùng cho yêu cầu khác.');
       }
       throw error;
     }
